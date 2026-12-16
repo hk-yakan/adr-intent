@@ -1,0 +1,58 @@
+#!/bin/bash
+set -euo pipefail
+export XDG_RUNTIME_DIR=$(mktemp -d)
+[[ -f /.dockerenv && $HOME == /home/tester && -n $DBUS_SESSION_BUS_ADDRESS ]]
+head -c 32 /dev/urandom | base64 | gnome-keyring-daemon --unlock --components=secrets >/dev/null
+gnome-keyring-daemon --start --components=secrets >/dev/null
+/opt/adr/bin/secretspec --version
+/opt/adr/bin/adr-intent version
+result=$(/opt/adr/bin/adr-intent auth status)
+printf '%s\n' "$result"
+grep -Fxq 'gemini 未登録' <<<"$result"
+grep -Fxq 'openai 未登録' <<<"$result"
+/fixture-probe --input /agreement.json
+
+# Never run the mutation checks on a host or against a user's keyring.
+[[ $(wc -l </proc/net/route) -le 1 ]] || exit 31
+for state in /sys/class/net/*/operstate; do
+  [[ $state == /sys/class/net/lo/operstate || $(cat "$state") == down ]] || exit 31
+done
+printf "%s\n" "testing private keyring"
+app=/opt/adr/bin/adr-intent
+fixture_action() {
+  local op=$1 provider=$2 marker=$3
+  printf '%s\n' "$marker" | timeout 12 script -qefc "stty -echo; $app auth $op $provider" /dev/null >/dev/null || {
+    echo "fixture action failed: $op $provider ($?)" >&2
+    return 1
+  }
+}
+check_status() {
+  local result
+  result=$("$app" auth status) || { echo "status lookup failed"; return 1; }
+  printf '%s\n' "$result"
+  grep -Fxq "gemini $1" <<<"$result"
+  grep -Fxq "openai $2" <<<"$result"
+}
+fixture_action set gemini synthetic-not-a-credential-a
+check_status 登録済み 未登録
+fixture_action set openai synthetic-not-a-credential-b
+check_status 登録済み 登録済み
+# Setup must reuse the existing entry without asking for a second value.
+printf 'openai\n' | timeout 12 script -qefc "$app setup" /dev/null >/dev/null
+"$app" config show | grep -Fxq 'provider = "openai"'
+"$app" doctor >/dev/null
+FIXTURE_PHASE=a /keyring.test -test.run "^TestIsolatedKeyring$"
+fixture_action set gemini synthetic-not-a-credential-c
+check_status 登録済み 登録済み
+FIXTURE_PHASE=c /keyring.test -test.run "^TestIsolatedKeyring$"
+fixture_action remove openai remove
+check_status 登録済み 未登録
+fixture_action remove gemini remove
+check_status 未登録 未登録
+if grep -rFq 'synthetic-not-a-credential-' "$HOME/.config/adr-intent" "$HOME/.local/state/secretspec"; then
+  echo 'fixture marker appeared in settings or audit log' >&2
+  exit 1
+else
+  [[ $? == 1 ]] || exit 1
+fi
+echo 'PASS isolated keyring lifecycle'

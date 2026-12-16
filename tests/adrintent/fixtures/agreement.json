@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "source": {
+    "kind": "synthetic_fixture",
+    "host": "synthetic",
+    "host_version": "fixture",
+    "reference": "tests/adrintent/fixtures/agreement.json",
+    "authorization_reference": "synthetic fixture declaration"
+  },
+  "scope": {"first": 1, "last": 4, "frozen_at": "2026-11-25T00:00:00Z"},
+  "messages": [
+    {"number": 1, "id": "m1", "role": "user", "actor": "fixture-user", "parent_id": "parent", "text": "ADR 案を決めたい", "source_locator": "fixture:1"},
+    {"number": 2, "id": "m2", "role": "assistant", "actor": "fixture-assistant", "parent_id": "parent", "text": "案 A を採用しますか", "source_locator": "fixture:2"},
+    {"number": 3, "id": "m3", "role": "user", "actor": "fixture-user", "parent_id": "parent", "text": "採用する", "source_locator": "fixture:3"},
+    {"number": 4, "id": "m4", "role": "assistant", "actor": "fixture-assistant", "parent_id": "parent", "text": "決定を記録しました", "source_locator": "fixture:4"}
+  ],
+  "questions": [
+    {
+      "request_id": "request-1",
+      "question_message_id": "m2",
+      "prompt": "案 A を採用しますか",
+      "proposal": "案 A の採用",
+      "options": [{"id": "accept", "text": "採用する"}, {"id": "reject", "text": "採用しない"}],
+      "answer_message_id": "m3",
+      "answered_choice_id": "accept",
+      "answer_text": "採用する",
+      "status": "answered"
+    }
+  ],
+  "completeness": {
+    "status": "pass",
+    "reconciler": "parent fixture builder",
+    "source_count": 4,
+    "input_count": 4,
+    "limitations": "synthetic fixture; does not establish real conversation provenance or completeness"
+  },
+  "decisions": [
+    {
+      "id": "decision-1",
+      "proposition": "案 A を採用する",
+      "question_id": "request-1",
+      "events": [{"kind": "agreement", "message_id": "m3"}]
+    }
+  ]
+}

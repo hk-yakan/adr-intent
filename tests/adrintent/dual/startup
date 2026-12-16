@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source "$(dirname "$0")/terminal.sh"
+for host in claude codex; do
+  deadline=$((SECONDS+40))
+  start_host
+  tmux send-keys -t "$host" -l agreement.json
+  sleep 3
+  screen=$(tmux capture-pane -p -t "$host")
+  if ! grep -Fq 'agreement.json' <<<"$screen"; then
+    [[ $host == codex ]] || exit 51
+    case "$screen" in
+      *"trust"*|*"Trust"*) exit 52 ;;
+      *"update"*|*"Update"*) exit 53 ;;
+      *"continue"*|*"Continue"*) exit 54 ;;
+      *"approval"*|*"Approve"*) exit 55 ;;
+      *"model"*|*"Model"*) exit 56 ;;
+      *"agreement"*) exit 57 ;;
+      *"Codex"*) exit 58 ;;
+      *) exit 59 ;;
+    esac
+  fi
+  tmux send-keys -t "$host" C-c C-c
+done

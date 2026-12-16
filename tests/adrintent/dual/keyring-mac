@@ -1,0 +1,56 @@
+#!/bin/bash
+set -euo pipefail
+[[ $(uname -s) == Darwin && $USER =~ ^t[0-9a-f]+$ && $HOME == "/Users/$USER" ]] || exit 10
+[[ $PWD == "$HOME/work" && $TEST_ENV_PLUGIN_DIR == "$HOME/plugin" ]] || exit 11
+[[ $0 == "/Users/Shared/dual-ports-test-env/tests/$USER/"* ]] || exit 12
+app="$TEST_ENV_PLUGIN_DIR/bin/adr-intent"
+[[ -x "$app" ]] || exit 13
+# This project's VM user has no login keychain. No host data is mounted.
+umask 077
+kc="$HOME/Library/Keychains/adr-intent-isolated.keychain-db"
+default=$(/usr/bin/security default-keychain -d user 2>/dev/null || true)
+if [[ -z $default ]]; then
+  [[ ! -e $kc ]] || exit 14
+  /usr/bin/security create-keychain -p '' "$kc" || exit 18
+  /usr/bin/security default-keychain -d user -s "$kc" || exit 19
+fi
+[[ $(/usr/bin/security default-keychain -d user) == *"\"$kc\"" ]] || exit 20
+/usr/bin/security unlock-keychain -p '' "$kc" || exit 21
+fixture() {
+  local op=$1 profile=$2 text=$3
+  local output
+  output=$({ sleep 1; printf '%s\r' "$text"; sleep 1; } | /usr/bin/script -q /dev/null "$app" auth "$op" "$profile") || {
+    case "$output" in
+      *削除を中止*) return 41 ;;
+      *キーチェーン*|*keyring*) return 42 ;;
+      *"usage:"*) return 43 ;;
+      *) return 44 ;;
+    esac
+  }
+}
+check_status() {
+  local result
+  result=$("$app" auth status) || return 1
+  grep -Fxq "gemini $1" <<<"$result" && grep -Fxq "openai $2" <<<"$result"
+}
+check_status 未登録 未登録 || exit 16
+# Clean up only our disposable test entries, including failed assertions.
+trap 'fixture remove gemini remove || true; fixture remove openai remove || true' EXIT
+fixture set gemini synthetic-not-a-credential-a || exit 22
+check_status 登録済み 未登録 || exit 23
+fixture set openai synthetic-not-a-credential-b || exit 24
+check_status 登録済み 登録済み || exit 25
+FIXTURE_PHASE=a "$(dirname "$0")/keyring.test" -test.run '^TestVMKeyring$' || exit 33
+fixture set gemini synthetic-not-a-credential-c || exit 26
+check_status 登録済み 登録済み || exit 27
+FIXTURE_PHASE=c "$(dirname "$0")/keyring.test" -test.run '^TestVMKeyring$' || exit 34
+fixture remove openai remove || exit 28
+check_status 登録済み 未登録 || exit 30
+fixture remove gemini remove || exit 31
+check_status 未登録 未登録 || exit 32
+trap - EXIT
+if grep -rFq 'synthetic-not-a-credential-' "$HOME/.config/adr-intent" "$HOME/.local/state/secretspec"; then
+  exit 35
+else
+  [[ $? == 1 ]] || exit 36
+fi

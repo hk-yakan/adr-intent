@@ -1,0 +1,13 @@
+{
+  "name": "adr-intent",
+  "description": "ADR 起票時の合意と範囲を確認するスキル。",
+  "owner": {"name": "hk-yakan"},
+  "plugins": [
+    {
+      "name": "adr-intent",
+      "source": "./",
+      "description": "番号付き会話全文を使い、決定項目の合意と適用範囲を確認する。",
+      "version": "0.2.0"
+    }
+  ]
+}

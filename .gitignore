@@ -1,0 +1,61 @@
+# ローカルの開発環境と生成した Git フック設定
+/.devenv*
+/devenv.local.nix
+/devenv.local.yaml
+/.direnv/
+/.pre-commit-config.yaml
+/.vscode/
+/.idea/
+.DS_Store
+*.swp
+*~
+
+# 認証情報とユーザー固有の設定。secretspec.toml は値を含まない宣言。
+.env
+.env.*
+!.env.example
+.envrc.local
+secretspec.local.toml
+*.pem
+*.key
+*.p12
+*.pfx
+*.credentials.json
+
+# ローカルの会話、検証記録、ツールの状態
+/.claude/
+/.codex/
+/.bqv-cache/
+/.sandbox-bash/
+/.code-review-graph/
+/.zvec-grep/
+/.basic-developer/
+/HANDOFF.md
+/history.json
+/requests.json
+/responses.jsonl
+*.log
+
+# 評価環境、外部ソース、計測結果
+/evaluation/
+/vendor/
+/results/
+
+# Go のビルド結果、テスト、カバレッジ
+/bin/
+/dist/
+/adr-intent
+/adr-intent-hook
+*.test
+*.prof
+/coverage.out
+/coverage.html
+/go.work
+/go.work.sum
+
+# Python の仮想環境とキャッシュ
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage

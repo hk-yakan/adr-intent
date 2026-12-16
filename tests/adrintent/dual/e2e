@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+trap 'exit $((100 + LINENO))' ERR
+fixture=$(mktemp ./adr-sample.XXXXXXXX)
+cat "$(dirname "$0")/agreement.json" >"$fixture"
+probe="$(dirname "$0")/probe"
+source "$(dirname "$0")/terminal.sh"
+# 回答の直後にヒントが入ると管理端末が回答末尾を識別できない。
+[[ $PWD == "$HOME/work" && ! -L .claude ]]
+mkdir -p .claude
+if [[ ! -e .claude/settings.local.json ]]; then
+  (set -C; printf '%s\n' '{"spinnerTipsEnabled":false}' >.claude/settings.local.json)
+fi
+run_id="r$RANDOM"
+for host in claude codex; do
+  deadline=$((SECONDS+90))
+  start_host || exit $?
+  prompt="Use adr-agreement: adr-intent version && $probe --input $fixture >$host-$run_id.json. Print only items[0].status in uppercase, plain text."
+  tmux send-keys -t "$host" -l "$prompt"
+  wait_screen "$fixture"
+  wait_screen "text."
+  sleep 1
+  tmux send-keys -t "$host" Enter
+  wait_screen 'AGREED'
+  for attempt in {1..15}; do
+    [[ -s "$host-$run_id.json" ]] && break
+    sleep 1
+  done
+  [[ -s "$host-$run_id.json" ]] || exit 43
+  jq -e '.status=="evaluated" and .items[0].status=="agreed"' "$host-$run_id.json" >/dev/null || exit 44
+  until tmux expect-response -t "$host" AGREED word; do
+    if (( SECONDS >= deadline )); then
+      screen=$(tmux capture-pane -p -t "$host")
+      grep -Eq '^[[:space:]]*[⏺•●][[:space:]]+AGREED[[:space:]]*$' <<<"$screen" || exit 45
+      grep -Fq 'Use adr-agreement:' <<<"$screen" || exit 46
+      exit 41
+    fi
+    sleep 1
+  done
+  if [[ $host == claude ]]; then
+    tmux send-keys -t "$host" -l /exit
+    sleep 1
+    tmux send-keys -t "$host" Enter
+  else
+    tmux send-keys -t "$host" C-d
+  fi
+  until [[ $(tmux display-message -p -t "$host" '#{pane_dead}:#{pane_dead_status}') == 1:0 ]]; do
+    ((SECONDS < deadline)) || exit 42
+    sleep 1
+  done
+done
