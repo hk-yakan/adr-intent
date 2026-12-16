@@ -40,7 +40,7 @@ def answer(provider, display):
 def main():
     binary, provider, draft = sys.argv[1:]
     return drive([binary, "evaluate", "--mode", "live", "--provider", provider,
-                  "--input", "history.json", "--adr", draft],
+                  "--adr", draft],
                  lambda text: answer(provider, text))
 
 

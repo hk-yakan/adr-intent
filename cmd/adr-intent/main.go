@@ -24,19 +24,19 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 0
 	}
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "使用法: adr-intent evaluate --mode live --input history.json --adr draft.md | evaluate --mode raw --provider gemini|openai --input request.json")
+		fmt.Fprintln(stderr, "使用法: adr-intent evaluate [--adr docs/adr/draft.md] | evaluate --mode raw --provider gemini|openai --input request.json")
 		return 2
 	}
 	flags := flag.NewFlagSet("evaluate", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	mode := flags.String("mode", "live", "評価方式: live または raw")
-	inputPath := flags.String("input", "", "照合済み履歴または raw 要求 JSON")
+	inputPath := flags.String("input", "", "raw 要求 JSON")
 	adrPath := flags.String("adr", "", "live で検査する ADR Markdown")
 	provider := flags.String("provider", os.Getenv("ADR_INTENT_PROVIDER"), "提供者: gemini（既定）または openai")
 	if err := flags.Parse(args[1:]); err != nil || flags.NArg() != 0 {
 		return 2
 	}
-	if *inputPath == "" {
+	if *mode == "raw" && *inputPath == "" {
 		fmt.Fprintln(stderr, "--input が必要です")
 		return 2
 	}
@@ -47,39 +47,25 @@ func run(args []string, stdout, stderr io.Writer) int {
 		}
 		return runRaw(*inputPath, *provider, stdout, stderr)
 	}
-	if *mode != "live" || *adrPath == "" {
-		fmt.Fprintln(stderr, "evaluate には --adr と --input を指定してください。対応する方式は live と raw です")
+	if *mode != "live" || *inputPath != "" {
+		fmt.Fprintln(stderr, "live では会話を自動取得します。--input は raw 専用です")
 		return 2
 	}
-	return runLive(*inputPath, *adrPath, *provider, stdout, stderr)
+	return runManual(*adrPath, *provider, stdout, stderr, evaluateLive)
 }
 
-func runLive(inputPath, adrPath, provider string, stdout, stderr io.Writer) int {
+func evaluateLive(provider string, historyBytes, adr []byte, match func() bool) adrintent.LiveReport {
 	provider, err := providerName(provider)
 	if err != nil {
-		fmt.Fprintln(stderr, err)
-		return 2
+		return unresolved(err.Error())
 	}
-	unresolved := func(reason string) int {
-		return emit(stdout, stderr, adrintent.LiveReport{Mode: "live", Verdict: adrintent.StatusUnresolved, Reason: reason}, false)
-	}
-	session, err := beginCheck(adrPath)
-	if err != nil {
-		return unresolved("Hook の対象を確認できません。Draft を維持します")
-	}
-	historyBytes, err := readInput(inputPath)
-	if err != nil {
-		return unresolved("会話履歴を読み込めません: " + err.Error())
+	if len(historyBytes) > maxInputFileBytes {
+		return unresolved("会話履歴が 256 KiB を超えています")
 	}
 	history, err := adrintent.DecodeLive(bytes.NewReader(historyBytes))
 	if err != nil {
 		return unresolved("会話履歴の構造または境界を確認できません")
 	}
-	adr, err := readInput(adrPath)
-	if err != nil {
-		return unresolved("ADR を読み込めません: " + err.Error())
-	}
-	match := bindInputs(inputPath, adrPath, historyBytes, adr)
 	var active *reservation
 	report := adrintent.EvaluateDirect(context.Background(), provider, history, string(adr), func(p string, b [2][]byte) (string, error) { return approve(p, b, historyBytes, adr, match, &active) })
 	if active != nil {
@@ -91,16 +77,18 @@ func runLive(inputPath, adrPath, provider string, stdout, stderr io.Writer) int 
 			report.Reason += "（費用未確定。送信済みの予約を保持）"
 		}
 	}
-	if !match() {
-		return unresolved("検証中に入力が変更されました")
-	}
-	if report.Verdict == "yes" && issueReceipt(session, adrPath, inputPath, adr, historyBytes) != nil {
-		return unresolved("Hook と本文の一致を確認できません。Draft を維持します")
-	}
-	return emit(stdout, stderr, report, report.Verdict == "yes")
+	return report
+}
+
+func unresolved(reason string) adrintent.LiveReport {
+	return adrintent.LiveReport{Mode: "live", Verdict: adrintent.StatusUnresolved, Reason: reason}
 }
 
 func readInput(path string) ([]byte, error) {
+	info, err := os.Stat(path)
+	if err != nil || !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("通常ファイルを参照できません")
+	}
 	file, err := os.Open(path)
 	if err != nil {
 		return nil, fmt.Errorf("ファイルを開けません")

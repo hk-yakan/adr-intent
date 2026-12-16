@@ -24,7 +24,6 @@
 /docs/adr-intent/history.md -export-ignore
 /go.mod -export-ignore
 /go.sum -export-ignore
-/hooks -export-ignore
 /internal -export-ignore
 /internal/* export-ignore
 /internal/adrintent -export-ignore

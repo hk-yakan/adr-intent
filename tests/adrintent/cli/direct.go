@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/hk-yakan/adr-intent/internal/adrintent"
@@ -53,17 +54,6 @@ func checkDirect(ctx context.Context, work, binary, host, provider string, c sce
 	}
 	// Only the synthetic live test drives the product's terminal. Host sessions
 	// never receive credentials or an approval mechanism.
-	run := func(stdin string, args ...string) ([]byte, error) {
-		cmd := exec.CommandContext(ctx, filepath.Join(filepath.Dir(binary), "adr-intent-hook"), args...)
-		cmd.Dir = work
-		cmd.Stdin = strings.NewReader(stdin)
-		cmd.Stderr = os.Stderr
-		return cmd.Output()
-	}
-	session := `{"session_id":"synthetic-product-acceptance"}`
-	if _, err = run(session, "start"); err != nil {
-		return err
-	}
 	dir := filepath.Join(work, "docs", "adr")
 	if err = os.MkdirAll(dir, 0700); err != nil {
 		return err
@@ -76,8 +66,14 @@ func checkDirect(ctx context.Context, work, binary, host, provider string, c sce
 	if err != nil {
 		return err
 	}
+	// Replay the reconciled synthetic turns in isolated host logs so the real
+	// CLI must discover them without a user-provided history file.
+	env, err := testLogs(work, host, path, h)
+	if err != nil {
+		return err
+	}
 	cmd := exec.CommandContext(ctx, "python3", "-I", driver, binary, provider, path)
-	cmd.Dir, cmd.Stderr = work, os.Stderr
+	cmd.Dir, cmd.Stderr, cmd.Env = work, os.Stderr, env
 	raw, err := cmd.Output()
 	var result adrintent.LiveReport
 	if json.Unmarshal(raw, &result) != nil {
@@ -87,9 +83,15 @@ func checkDirect(ctx context.Context, work, binary, host, provider string, c sce
 	if err != nil || result.Provider != provider || result.Requests != 2 || result.Usage.RequestsMeasured != 2 || c.checkVerdict(result) != nil {
 		return errors.New("実 API 試験を停止しました。自動再送しません")
 	}
-	output, err := run(session, "stop")
-	if err != nil || len(bytes.TrimSpace(output)) != 0 {
-		return errors.New("Hook の承認前照合に失敗")
+	again := exec.CommandContext(ctx, binary, "evaluate", "--provider", provider, "--adr", path)
+	again.Dir, again.Env = work, env
+	output, err := again.Output()
+	var cached struct {
+		Skipped bool `json:"skipped"`
+		adrintent.LiveReport
+	}
+	if err != nil || json.Unmarshal(output, &cached) != nil || !cached.Skipped || cached.Verdict != "yes" || cached.Requests != 0 {
+		return errors.New("同じ本文と履歴を再検証しました")
 	}
 	return nil
 }
@@ -136,4 +138,47 @@ func (c scenario) checkDirectPayload(provider string, index int, reference, actu
 		return fmt.Errorf("unexpected %s request %d", provider, index+1)
 	}
 	return nil
+}
+
+func testLogs(work, host, path string, h adrintent.History) ([]string, error) {
+	wd, err := filepath.EvalSymlinks(work)
+	if err != nil {
+		return nil, err
+	}
+	root, err := os.MkdirTemp(work, "logs-")
+	if err != nil {
+		return nil, err
+	}
+	dir := filepath.Join(root, "sessions")
+	if host == "claude" {
+		dir = filepath.Join(root, "projects", regexp.MustCompile("[^a-zA-Z0-9]").ReplaceAllString(wd, "-"))
+	}
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		return nil, err
+	}
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	if host == "codex" {
+		if err := enc.Encode(map[string]any{"timestamp": h.Scope.FrozenAt, "type": "session_meta", "payload": map[string]string{"cwd": wd, "cli_version": "test", "id": "test"}}); err != nil {
+			return nil, err
+		}
+	}
+	for _, m := range h.Messages {
+		row := map[string]any{"timestamp": h.Scope.FrozenAt, "type": m.Role, "cwd": wd, "sessionId": "test", "version": "test", "message": map[string]string{"role": m.Role, "content": m.Text}}
+		if host == "codex" {
+			row = map[string]any{"type": "event_msg", "payload": map[string]string{"type": map[string]string{"user": "user_message", "assistant": "agent_message"}[m.Role], "message": m.Text}}
+		}
+		if err := enc.Encode(row); err != nil {
+			return nil, err
+		}
+	}
+	if host == "codex" {
+		fmt.Fprintf(&buf, `{"type":"event_msg","payload":{"type":"patch_apply_end","changes":{%q:{}}}}`, path)
+	} else {
+		fmt.Fprintf(&buf, `{"type":"assistant","sessionId":"test","version":"test","cwd":%q,"message":{"role":"assistant","content":[{"type":"tool_use","name":"Write","input":{"file_path":%q}}]}}`, wd, path)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "test.jsonl"), buf.Bytes(), 0600); err != nil {
+		return nil, err
+	}
+	return append(os.Environ(), "CODEX_HOME="+root, "CLAUDE_CONFIG_DIR="+root), nil
 }

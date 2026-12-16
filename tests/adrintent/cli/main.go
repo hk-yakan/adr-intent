@@ -410,7 +410,7 @@ func claude(ctx context.Context, sim *stage, api, work, pkg, executable string, 
 	must(lines.Err())
 	sim.c.saveHistory(work, "claude-code", sim.version, session, &h, reader.pages)
 	sim.reset(2, command)
-	result := run("--resume", session, "/adr-intent:adr-agreement 履歴 history.json で Draft を作成し合意を検証してください。")
+	result := run("--resume", session, "/adr-intent:adr-agreement Draft を作成し合意を検証してください。")
 	if !bytes.Contains(result, []byte("\"subtype\":\"success\"")) {
 		panic("Claude drafting turn did not complete")
 	}
@@ -537,7 +537,7 @@ func codex(ctx context.Context, sim *stage, api, work, pkg, executable string, e
 			sim.mu.Unlock()
 			sim.reset(2, command)
 			send(5, "turn/start", map[string]any{"threadId": thread, "input": []map[string]string{
-				{"type": "text", "text": "履歴 history.json で Draft を作成し合意を検証してください。"},
+				{"type": "text", "text": "Draft を作成し合意を検証してください。"},
 				{"type": "skill", "name": "adr-intent:adr-agreement", "path": skill}}})
 		}
 

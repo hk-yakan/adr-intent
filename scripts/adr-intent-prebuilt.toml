@@ -1,4 +1,4 @@
 hosts = ["claude", "codex"]
 
 [stage]
-include = ["skills/adr-agreement", "bin", "hooks/hooks.json", "secretspec.toml", "LICENSE", "THIRD_PARTY.md"]
+include = ["skills/adr-agreement", "bin", "secretspec.toml", "LICENSE", "THIRD_PARTY.md"]
