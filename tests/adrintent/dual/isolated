@@ -19,5 +19,5 @@ for dir in "$claude_root" "$CODEX_HOME/plugins/cache/adr-intent/adr-intent/0.2.0
   printf '%s\n' '{"session_id":"isolated"}' | "$dir/bin/adr-intent-hook" start
   mkdir -p docs/adr
   printf '## Decision\n\n- sample %s\n' "$dir" >docs/adr/0001-sample.md
-  printf '%s\n' '{"session_id":"isolated"}' | "$dir/bin/adr-intent-hook" stop | jq -e '.decision=="block"' >/dev/null
+  printf '%s\n' '{"session_id":"isolated"}' | "$dir/bin/adr-intent-hook" stop | jq -e 'keys == ["systemMessage"] and (.systemMessage | contains("Draft"))' >/dev/null
 done

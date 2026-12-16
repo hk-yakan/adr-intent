@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -88,8 +87,9 @@ func snapshot() (map[string]string, error) {
 			continue
 		}
 		p := filepath.Join(dir, e.Name())
-		if !e.Type().IsRegular() {
-			return nil, errors.New("ADR が通常ファイルではありません")
+		info, err := os.Stat(p)
+		if err != nil || !info.Mode().IsRegular() {
+			return nil, errors.New("ADR の参照先を確認できません")
 		}
 		b, err := readInput(p)
 		if err != nil {
@@ -151,47 +151,54 @@ func issueReceipt(session, adrPath, inputPath string, adr, history []byte) error
 func hook(event string, in io.Reader, out io.Writer) error {
 	var input struct {
 		Session string `json:"session_id"`
-		Active  bool   `json:"stop_hook_active"`
 	}
 	if json.NewDecoder(io.LimitReader(in, 1<<20)).Decode(&input) != nil || input.Session == "" {
-		return errors.New("Hook 入力が不正です")
+		if event == "start" {
+			_ = writeGate(gateState{})
+		}
+		return warnHook(out, "Hook 入力を確認できません。")
 	}
 	session := fingerprint([]byte(input.Session))
 	now, err := snapshot()
-	if event == "start" {
-		if err != nil {
-			return err
+	if err != nil {
+		if event == "start" {
+			// A failed start must not reuse receipts from the previous prompt.
+			_ = writeGate(gateState{})
 		}
-		return writeGate(gateState{session, now, map[string]receipt{}})
+		return warnHook(out, "docs/adr の本文またはリンク先を確認できません。")
+	}
+	if event == "start" {
+		if err := writeGate(gateState{session, now, map[string]receipt{}}); err != nil {
+			return warnHook(out, "ADR の検証記録を保存できません。")
+		}
+		return nil
 	}
 	if event != "stop" {
-		return errors.New("Hook イベントが不正です")
+		return warnHook(out, "Hook イベントを確認できません。")
 	}
-	s, e := readGate()
-	blocked := err != nil || e != nil || s.Session != session
+	s, err := readGate()
+	if err != nil || s.Session != session {
+		return warnHook(out, "今回の ADR 検証記録を確認できません。")
+	}
 	for path, digest := range now {
 		r, checked := s.Checked[path]
 		if !checked && s.Before[path] == digest {
 			continue
 		}
 		if !checked {
-			blocked = true
-			break
+			return warnHook(out, "変更された ADR は未検証または未合意です。")
 		}
 		h, he := readInput(r.History)
 		a, ae := readInput(path)
 		if he != nil || ae != nil || r.Digest != fingerprint(a, h) {
-			blocked = true
-			break
+			return warnHook(out, "検証後の ADR または履歴を照合できません。")
 		}
 	}
-	if !blocked {
-		return nil
-	}
-	msg := "ADR は未検証、未合意、または検証後に変更されています。Draft を維持し未評価または NO を報告してください。自動再送は禁止です。"
-	if input.Active {
-		_, err = fmt.Fprintf(out, "{\"systemMessage\":%q}\n", msg)
-		return err
-	}
-	return json.NewEncoder(out).Encode(map[string]string{"decision": "block", "reason": msg})
+	return nil
+}
+
+func warnHook(out io.Writer, reason string) error {
+	return json.NewEncoder(out).Encode(map[string]string{
+		"systemMessage": reason + "対象の ADR は Draft を維持し、未評価または NO を報告してください。自動再送は禁止です。",
+	})
 }
