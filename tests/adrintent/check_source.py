@@ -20,7 +20,8 @@ tests/adrintent/dual/e2e tests/adrintent/dual/installer.sha256
 tests/adrintent/dual/isolated tests/adrintent/dual/keyring-mac
 tests/adrintent/dual/keyring-probe tests/adrintent/dual/keyring.Dockerfile
 tests/adrintent/dual/secretspec.sha256 tests/adrintent/dual/startup
-tests/adrintent/dual/terminal.sh tests/adrintent/fixtures/agreement.json
+tests/adrintent/dual/terminal.sh tests/adrintent/dual/test_download.py
+tests/adrintent/fixtures/agreement.json
 """.split())
 GO_DIRS = {"cmd/adr-intent", "internal/adrintent", "tests/adrintent",
            "tests/adrintent/cli", "tests/adrintent/probe"}

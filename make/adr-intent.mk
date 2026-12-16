@@ -42,7 +42,9 @@ adr-intent-package: adr-intent-binary
 	cp skills/adr-agreement/SKILL.md "$(ADR_INTENT_DIST)/skills/adr-agreement/"
 
 # Dual-Ports の共通インストーラは creator 0.13.0 の同梱物をそのまま使用する。
-.PHONY: adr-dual-source adr-dual-source-stage
+.PHONY: adr-dual-source adr-dual-source-stage adr-dual-source-cold
+adr-dual-source-cold:
+	devenv shell -- python3 -I tests/adrintent/dual/test_download.py --cold "$(MAKE)"
 adr-dual-source:
 	$(MAKE) --no-print-directory adr-intent-binary ADR_INTENT_DIST="$(DP_ROOT)/native" ADR_BUILD_ENV="$(DP_ENV)"
 	@set -eu; cd "$(DP_ROOT)/native/bin"; ext=so; if [ "$$(uname -s)" = Darwin ]; then ext=dylib; fi; \
