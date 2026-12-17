@@ -39,11 +39,13 @@ adr-intent-package: adr-intent-binary
 	mkdir -p "$(ADR_INTENT_DIST)/bin" "$(ADR_INTENT_DIST)/.claude-plugin" "$(ADR_INTENT_DIST)/skills/adr-agreement"
 	mkdir -p "$(ADR_INTENT_DIST)/skills/decisions-raw"
 	cp LICENSE THIRD_PARTY.md "$(ADR_INTENT_DIST)/"
+	mkdir -p "$(ADR_INTENT_DIST)/.antigravity-plugin"
+	cp .antigravity-plugin/plugin.json "$(ADR_INTENT_DIST)/.antigravity-plugin/"
 	cp .claude-plugin/plugin.json .claude-plugin/marketplace.json "$(ADR_INTENT_DIST)/.claude-plugin/"
 	cp skills/adr-agreement/SKILL.md "$(ADR_INTENT_DIST)/skills/adr-agreement/"
 	cp skills/decisions-raw/SKILL.md "$(ADR_INTENT_DIST)/skills/decisions-raw/"
 
-# Dual-Ports の共通インストーラは creator 0.13.0 の同梱物をそのまま使用する。
+# Trinity APK の共通インストーラは 0.0.1 の同梱物をそのまま使用する。
 .PHONY: adr-dual-source adr-dual-source-stage adr-dual-source-cold
 adr-dual-source-cold:
 	devenv shell -- python3 -I tests/adrintent/dual/test_download.py --cold "$(MAKE)"
@@ -56,10 +58,13 @@ adr-dual-source:
 
 adr-dual-source-stage: adr-test-probe
 	cd scripts && shasum -a 256 -c "$(PROJECT_ROOT)/tests/adrintent/dual/installer.sha256"
-	@set -eu; for host in claude codex; do \
+	@set -eu; for host in claude codex agy; do \
 		result=$$(./scripts/install.sh stage --$$host); \
 		dir=$$(printf '%s' "$$result" | python3 -c 'import json,sys; print(json.load(sys.stdin)["dir"])'); \
 		test -n "$$dir"; diff -r "$(DP_ROOT)/native/bin" "$$dir/bin"; \
+		cmp .claude-plugin/plugin.json "$$dir/.antigravity-plugin/plugin.json"; \
+		cmp scripts/adr-intent.sh "$$dir/scripts/adr-intent.sh"; \
+		test "$$(bash "$$dir/scripts/adr-intent.sh" version)" = 0.2.0; \
 		cmp LICENSE "$$dir/LICENSE"; cmp THIRD_PARTY.md "$$dir/THIRD_PARTY.md"; \
 		cmp secretspec.toml "$$dir/secretspec.toml"; \
 		test ! -e "$$dir/hooks/hooks.json"; \
@@ -95,13 +100,13 @@ adr-dual-mac-isolated adr-dual-mac-e2e adr-intent-dual-isolated adr-intent-dual-
 adr-dual-mac-register adr-dual-mac-isolated adr-dual-mac-e2e: export PATH := /usr/bin:/bin:/usr/sbin:/sbin:$(PATH)
 adr-dual-mac-register: export CURL_SSL_BACKEND := secure-transport
 adr-dual-mac-register: adr-intent-dual-package
-	dual-ports-test-env mac register "$(DP_ROOT)/native"
+	trinity-test-env mac register "$(DP_ROOT)/native"
 
 adr-dual-mac-isolated: adr-intent-dual-package adr-dual-scripts
-	dual-ports-test-env mac isolated "$(DP_ROOT)/native" "$(DP_TEST)/isolated"
+	trinity-test-env mac isolated "$(DP_ROOT)/native" "$(DP_TEST)/isolated"
 
 adr-dual-mac-e2e: adr-intent-dual-package adr-dual-scripts
-	dual-ports-test-env mac e2e "$(DP_ROOT)/native" "$(DP_TEST)/e2e"
+	trinity-test-env mac e2e "$(DP_ROOT)/native" "$(DP_TEST)/e2e"
 
 .PHONY: adr-dual-mac-startup
 adr-dual-mac-startup: export PATH := /usr/bin:/bin:/usr/sbin:/sbin:$(PATH)
@@ -110,7 +115,7 @@ adr-dual-mac-startup: adr-intent-dual-package
 	mkdir -p "$(DP_TEST)/startup"
 	cp tests/adrintent/dual/terminal.sh "$(DP_TEST)/startup/"
 	install -m 755 tests/adrintent/dual/startup "$(DP_TEST)/startup/run"
-	dual-ports-test-env mac isolated "$(DP_ROOT)/native" "$(DP_TEST)/startup"
+	trinity-test-env mac isolated "$(DP_ROOT)/native" "$(DP_TEST)/startup"
 
 adr-dual-scripts:
 	@for f in tests/adrintent/dual/isolated tests/adrintent/dual/terminal.sh tests/adrintent/dual/startup tests/adrintent/dual/e2e; do bash -n "$$f" || exit 1; done
@@ -125,7 +130,7 @@ adr-dual-scripts:
 
 adr-intent-dual-package:
 	mkdir -p "$(DP_PACKAGE)/scripts"
-	cp scripts/install.sh scripts/installer.pyz "$(DP_PACKAGE)/scripts/"
+	cp scripts/install.sh scripts/installer.pyz scripts/adr-intent.sh "$(DP_PACKAGE)/scripts/"
 	cd "$(DP_PACKAGE)/scripts" && shasum -a 256 -c "$(PROJECT_ROOT)/tests/adrintent/dual/installer.sha256"
 	cp scripts/adr-intent-prebuilt.toml "$(DP_PACKAGE)/adr-intent.config.toml"
 	$(MAKE) --no-print-directory adr-intent-package ADR_INTENT_DIST="$(DP_PACKAGE)" ADR_BUILD_ENV="$(DP_ENV)" ADR_OS="$(ADR_OS)"
@@ -157,6 +162,7 @@ adr-dual-linkage: adr-intent-dual-package
 adr-dual-stage: adr-intent-dual-package adr-test-probe
 	devenv shell -- bash "$(DP_ROOT)/native/scripts/install.sh" stage --claude
 	devenv shell -- bash "$(DP_ROOT)/native/scripts/install.sh" stage --codex
+	devenv shell -- bash "$(DP_ROOT)/native/scripts/install.sh" stage --agy
 	"$(DP_ROOT)/native/bin/adr-intent" version
 	"$(ADR_PROBE)" --input tests/adrintent/fixtures/agreement.json
 
@@ -164,7 +170,7 @@ ifeq ($(shell uname -s),Darwin)
 adr-intent-dual-register: export CURL_SSL_BACKEND := secure-transport
 endif
 adr-intent-dual-register: adr-intent-dual-linux
-	dual-ports-test-env linux register "$(DP_LINUX)"
+	trinity-test-env linux register "$(DP_LINUX)"
 
 .PHONY: adr-dual-mac-keyring
 adr-dual-mac-keyring: export GIT_CEILING_DIRECTORIES := $(DP_ROOT)
@@ -174,7 +180,7 @@ adr-dual-mac-keyring: adr-intent-dual-package
 	mkdir -p "$(DP_TEST)/keyring-mac"
 	devenv shell -- env CGO_ENABLED=0 go test -mod=readonly -tags isolated_keyring,netgo -c -o "$(DP_TEST)/keyring-mac/keyring.test" ./cmd/adr-intent
 	install -m 755 tests/adrintent/dual/keyring-mac "$(DP_TEST)/keyring-mac/run"
-	dual-ports-test-env mac isolated "$(DP_ROOT)/native" "$(DP_TEST)/keyring-mac"
+	trinity-test-env mac isolated "$(DP_ROOT)/native" "$(DP_TEST)/keyring-mac"
 
 .PHONY: adr-dual-linux-probe
 adr-dual-linux-probe: adr-intent-dual-linux
@@ -183,10 +189,10 @@ adr-dual-linux-probe: adr-intent-dual-linux
 	docker run --rm --network none --mount "type=bind,src=$(DP_TEST)/isolated/probe,dst=/fixture-probe,readonly" --mount "type=bind,src=$(DP_TEST)/keyring.test,dst=/keyring.test,readonly" --mount "type=bind,src=$(DP_LINUX)/bin,dst=/opt/adr/bin,readonly" --mount "type=bind,src=$(DP_LINUX)/secretspec.toml,dst=/opt/adr/secretspec.toml,readonly" --mount "type=bind,src=$(PROJECT_ROOT)/tests/adrintent/fixtures/agreement.json,dst=/agreement.json,readonly" --mount "type=bind,src=$(PROJECT_ROOT)/tests/adrintent/dual/keyring-probe,dst=/probe,readonly" adr-intent-keyring-test
 
 adr-intent-dual-isolated: adr-intent-dual-linux
-	dual-ports-test-env linux isolated "$(DP_LINUX)" "$(DP_TEST)/isolated"
+	trinity-test-env linux isolated "$(DP_LINUX)" "$(DP_TEST)/isolated"
 
 adr-intent-dual-e2e: adr-intent-dual-linux
-	dual-ports-test-env linux e2e "$(DP_LINUX)" "$(DP_TEST)/e2e"
+	trinity-test-env linux e2e "$(DP_LINUX)" "$(DP_TEST)/e2e"
 
 # 一回の試験だけで使う配布先を用意する。同時実行・前回の配布物と共有しない。
 ADR_PROBE := $(PROJECT_ROOT)/dist/adr-intent-tests/probe

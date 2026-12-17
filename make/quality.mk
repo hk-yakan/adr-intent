@@ -7,6 +7,7 @@ GITLEAKS ?= gitleaks
 verify-installers:
 	cd scripts && shasum -a 256 -c "$(PROJECT_ROOT)/tests/adrintent/dual/installer.sha256"
 	bash -n scripts/install.sh
+	bash -n scripts/adr-intent.sh
 	bash -n scripts/adr-secretspec.sh
 	python3 -I tests/adrintent/dual/test_download.py
 

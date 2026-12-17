@@ -3,14 +3,18 @@ set -euo pipefail
 here=$(dirname "$0")
 claude_root=$(claude plugin list --json | jq -er '.[] | select(.id=="adr-intent@adr-intent" and .enabled) | .readFromFolder // .installPath')
 codex plugin list | grep -F adr-intent >/dev/null
-for dir in "$claude_root" "$CODEX_HOME/plugins/cache/adr-intent/adr-intent/0.2.0"; do
+agy_root=$(agy plugin list --json | jq -er '.[] | select(.name=="adr-intent" and .enabled and .version=="0.2.0" and (.skills | sort)==["adr-agreement","decisions-raw"]) | .path')
+export PATH="$HOME/.local/bin:$PATH"
+test "$(command -v adr-intent)" = "$HOME/.local/bin/adr-intent"
+test "$(adr-intent version)" = 0.2.0
+for dir in "$agy_root" "$claude_root" "$CODEX_HOME/plugins/cache/adr-intent/adr-intent/0.2.0"; do
   test -s "$dir/skills/adr-agreement/SKILL.md"
   test -s "$dir/skills/decisions-raw/SKILL.md"
   test ! -e "$dir/hooks/hooks.json"
   test ! -e "$dir/bin/adr-intent-hook"
   ext=so
   if [[ $(uname -s) == Darwin ]]; then ext=dylib; fi
-  for file in LICENSE THIRD_PARTY.md secretspec.toml bin/secretspec "bin/libsecretspec.$ext"; do
+  for file in scripts/adr-intent.sh LICENSE THIRD_PARTY.md secretspec.toml bin/secretspec "bin/libsecretspec.$ext"; do
     cmp "$TEST_ENV_PLUGIN_DIR/$file" "$dir/$file"
   done
   "$dir/bin/secretspec" --version | grep -Fx 'secretspec 0.20.0'

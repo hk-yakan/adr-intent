@@ -6,10 +6,10 @@
 |---|---|
 | `make verify-hooks` | 未整形の入力が拒否されることと、prek の pre-commit・pre-push の実行 |
 | `make verify-commit` | ステージした差分、Gitleaks、Go の整形、共通インストーラのハッシュとシェル構文 |
-| `make verify-push` | コミット検査、HEAD までの履歴、Go の静的検査と競合検出付きテスト、試験用端末、両ホストの配布内容、公開用ソースの再ビルド |
-| `make verify-checkout` | HEAD の製品ソースを一時ディレクトリに取り出し、内部資料の除外と両ホストのビルド・合成判定を確認 |
-| `make adr-dual-source-cold` | 一時キャッシュに SecretSpec を取得し、Claude Code と Codex の両方でソースから組み立てる。ネットワーク接続が必要 |
-| `make adr-intent-e2e-dry` | 隔離した両 CLI での合成会話と模擬 API による起票 |
+| `make verify-push` | コミット検査、HEAD までの履歴、Go の静的検査と競合検出付きテスト、試験用端末、3 ホストの配布内容、公開用ソースの再ビルド |
+| `make verify-checkout` | HEAD の製品ソースを一時ディレクトリに取り出し、内部資料の除外と 3 ホストのビルド・合成判定を確認 |
+| `make adr-dual-source-cold` | 一時キャッシュに SecretSpec を取得し、Claude Code、Codex、agy でソースから組み立てる。ネットワーク接続が必要 |
+| `make adr-intent-e2e-dry` | 隔離した Claude Code と Codex での合成会話と模擬 API による起票 |
 
 フックは実 API を呼びません。課金を伴う受入試験は [実行条件](docs/adr-intent/README.md#直接接続の受入試験) を満たす場合に限ります。実キー、個人の履歴、試験出力はコミットしないでください。
 
@@ -25,11 +25,11 @@
 
 | パス | 役割 |
 |---|---|
-| `cmd/adr-intent/` | 設定、SecretSpec、送信許可、費用管理、フック |
+| `cmd/adr-intent/` | 設定、SecretSpec、判定コマンド |
 | `internal/adrintent/` | ADR の解析、履歴検証、提供者別の要求と応答 |
-| `skills/adr-agreement/`、`hooks/` | ホスト側の起票手順とイベント |
-| `tests/adrintent/` | 合成入力、隔離 CLI、Dual-Ports 試験 |
+| `skills/adr-agreement/`、`skills/decisions-raw/` | ホスト側の合意検証と Decisions API の呼び出し手順 |
+| `tests/adrintent/` | 合成入力、隔離 CLI、Trinity 試験 |
 | `make/adr-intent.mk`、`make/quality.mk` | 配布物の生成と品質検査 |
 | `adr-intent.config.toml`、`scripts/adr-intent-prebuilt.toml` | 通常のソース導入用と隔離試験専用の設定 |
 
-共通インストーラは Dual-Ports Plugin Creator の同じ版の `install.sh` と `installer.pyz` を一組で扱います。更新時には出典と SHA-256 を確認し、両ホストでソースからの導入を検査してください。
+共通インストーラは Trinity Agent Plugin Kit の同じ版の `install.sh` と `installer.pyz` を一組で扱います。更新時には出典と SHA-256 を確認し、3 ホストでソースからの導入を検査してください。

@@ -1,6 +1,6 @@
 # ADR 合意検証
 
-Claude Code と Codex CLI の `adr-intent:adr-agreement` スキルは、起票した Draft の決定項目を、利用者が承認した範囲の会話と照合する。自動取得した対象セッションのテキスト発言を使い、すべての項目を一括で問い、適用範囲と後続の変更・撤回を別の要求で確認する。
+Claude Code、Codex CLI、Antigravity CLI（agy） の `adr-intent:adr-agreement` スキルは、起票した Draft の決定項目を、利用者が承認した範囲の会話と照合する。自動取得した対象セッションのテキスト発言を使い、すべての項目を一括で問い、適用範囲と後続の変更・撤回を別の要求で確認する。
 
 ## 導入と提供者の切替
 
@@ -9,13 +9,14 @@ Claude Code と Codex CLI の `adr-intent:adr-agreement` スキルは、起票�
 ```sh
 ./scripts/install.sh --claude
 ./scripts/install.sh --codex
+./scripts/install.sh --agy
 ```
 
-起動には Bash と、uv または Python 3.11 以上が必要。ソースからの導入には Make と devenv も必要。初回はビルドに必要な依存を取得する。リポジトリ直下では `make adr-dual-source` が自動で動く。登録せずに両ホストの組み立てと合成事例の判定を確認するには `make adr-dual-source-stage` を使う。
+起動には Bash と、uv または Python 3.11 以上が必要。ソースからの導入には Make と devenv も必要。初回はビルドに必要な依存を取得する。リポジトリ直下では `make adr-dual-source` が自動で動く。登録せずに3 ホストの組み立てと合成事例の判定を確認するには `make adr-dual-source-stage` を使う。
 
-導入先で Go CLI をビルドし、SecretSpec CLI と共有ライブラリを取得して SHA-256 を照合する。初期設定はリポジトリ直下で `./dist/adr-intent-dual/native/bin/adr-intent setup` を実行する。各ホストのプラグイン内にも `bin/adr-intent` が入る。
+導入先で Go CLI をビルドし、SecretSpec CLI と共有ライブラリを取得して SHA-256 を照合する。登録が成功すると、Trinity の `[commands]` が `~/.local/bin/adr-intent` を作成または置換する。起動先は最後に登録した配布物の `bin/adr-intent` になる。`~/.local/bin` を PATH に含めてから `adr-intent setup` を実行する。各ホストのプラグイン内にも `bin/adr-intent` が入る。
 
-共通インストーラは Dual-Ports Plugin Creator 0.13.0 の `scripts/README.md` の配置手順に従って同梱し、`tests/adrintent/dual/installer.sha256` で照合する。
+共通インストーラは Trinity Agent Plugin Kit 0.0.1 の `scripts/README.md` の配置手順に従って同梱し、`tests/adrintent/dual/installer.sha256` で照合する。
 
 ## SecretSpec でのキー管理
 
@@ -29,7 +30,7 @@ macOS はキーチェーン、Linux はユーザーの D-Bus セッションと�
 
 設定だけを見る場合は `adr-intent config show` を使う。`doctor` は選択中の1社、`auth status` は両社の鍵にアクセスするため、OS が許可を求める場合がある。保管先のエラーやタイムアウトでは確認を打ち切る。
 
-`adr-intent config set provider openai` は両ホスト共通の `~/.config/adr-intent/config.toml` に提供者名だけを保存する。優先順は `--provider`、`ADR_INTENT_PROVIDER`、保存値、Gemini。`adr-intent config show` は環境変数を反映した値を表示する。
+`adr-intent config set provider openai` は3 ホスト共通の `~/.config/adr-intent/config.toml` に提供者名だけを保存する。優先順は `--provider`、`ADR_INTENT_PROVIDER`、保存値、Gemini。`adr-intent config show` は環境変数を反映した値を表示する。
 
 - [Gemini Decisions](https://ai.google.dev/gemini-api/docs/decisions) は `gemini-decision-2` の noul を使う。
 - [OpenAI Decisions](https://developers.openai.com/api/reference/resources/decisions/methods/create) は `gpt-6-luna` の predicate を使う。

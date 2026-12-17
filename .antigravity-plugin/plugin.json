@@ -1,0 +1,5 @@
+{
+  "name": "adr-intent",
+  "version": "0.2.0",
+  "description": "起票時に会話全文と ADR の決定項目を照合するスキル。"
+}

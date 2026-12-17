@@ -2,7 +2,7 @@
 set -euo pipefail
 [[ $(uname -s) == Darwin && $USER =~ ^t[0-9a-f]+$ && $HOME == "/Users/$USER" ]] || exit 10
 [[ $PWD == "$HOME/work" && $TEST_ENV_PLUGIN_DIR == "$HOME/plugin" ]] || exit 11
-[[ $0 == "/Users/Shared/dual-ports-test-env/tests/$USER/"* ]] || exit 12
+[[ $0 == "/Users/Shared/trinity-test-env/tests/$USER/"* ]] || exit 12
 app="$TEST_ENV_PLUGIN_DIR/bin/adr-intent"
 [[ -x "$app" ]] || exit 13
 # This project's VM user has no login keychain. No host data is mounted.

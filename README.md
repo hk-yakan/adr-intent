@@ -1,6 +1,6 @@
 # adr-intent
 
-Claude Code と Codex CLI で、ADR（アーキテクチャ決定記録）の決定事項が会話中の合意と一致するかを確認するプラグインです。決定項目ごとに判定し、後から加わった条件や撤回も確認します。履歴が不足している場合は未評価として Draft を維持します。
+Claude Code、Codex CLI、Antigravity CLI（agy） で、ADR（アーキテクチャ決定記録）の決定事項が会話中の合意と一致するかを確認するプラグインです。決定項目ごとに判定し、後から加わった条件や撤回も確認します。履歴が不足している場合は未評価として Draft を維持します。
 
 ## インストール
 
@@ -9,16 +9,17 @@ macOS または Linux で、リポジトリ直下から利用するホストの�
 ```sh
 ./scripts/install.sh --claude
 ./scripts/install.sh --codex
+./scripts/install.sh --agy
 ```
 
-ホストへの登録なしで試すには `make adr-dual-source-stage` を実行します。両ホストの配布内容と合成データの判定を確認します。API キーと実際の会話は使いません。
+ホストへの登録なしで試すには `make adr-dual-source-stage` を実行します。3 ホストの配布内容と合成データの判定を確認します。API キーと実際の会話は使いません。
 
 ## 初期設定と利用
 
-ソースからの導入後に、端末で次のコマンドを実行します。導入先で Go CLI をビルドし、SecretSpec の固定版を取得してハッシュを確認します。
+Trinity のインストーラーが登録後に `~/.local/bin/adr-intent` を作成します。同名のファイルは置き換わり、最後に登録したホストの配布物を使います。`~/.local/bin` が PATH にない場合は `export PATH="$HOME/.local/bin:$PATH"` を実行してください。
 
 ```sh
-./dist/adr-intent-dual/native/bin/adr-intent setup
+adr-intent setup
 ```
 
 Gemini または OpenAI を選びます。キーは SecretSpec が OS のキーチェーンで管理します。既存の登録を利用でき、キーを会話や設定ファイルに書く必要はありません。

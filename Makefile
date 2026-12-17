@@ -10,8 +10,8 @@ endif
 .PHONY: help
 help:
 	@echo "ADR 合意検証"
-	@echo "  make adr-dual-source-stage   両ホストの導入内容と合成判定を検査"
-	@echo "  make adr-intent-e2e-dry      合成会話で両 CLI の起票を検証"
+	@echo "  make adr-dual-source-stage   3 ホストの導入内容と合成判定を検査"
+	@echo "  make adr-intent-e2e-dry      合成会話で Claude Code と Codex の起票を検証"
 	@echo "  make adr-product-preflight   送信前に合成要求を照合（送信なし）"
 	@echo "  make adr-product-live        承認済み合成事例を送信（従量課金）"
 	@echo "  make verify-hooks            コミット・プッシュの検査を実行"
