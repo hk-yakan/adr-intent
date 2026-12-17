@@ -11,7 +11,7 @@ import (
 )
 
 func readTranscript(in io.Reader) ([]byte, error) {
-	// Approval is read separately from the controlling terminal.
+	// Avoid waiting for interactive input when no history was piped.
 	if file, ok := in.(*os.File); ok {
 		info, err := file.Stat()
 		if err != nil {

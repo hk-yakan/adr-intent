@@ -37,9 +37,11 @@ endif
 
 adr-intent-package: adr-intent-binary
 	mkdir -p "$(ADR_INTENT_DIST)/bin" "$(ADR_INTENT_DIST)/.claude-plugin" "$(ADR_INTENT_DIST)/skills/adr-agreement"
+	mkdir -p "$(ADR_INTENT_DIST)/skills/decisions-raw"
 	cp LICENSE THIRD_PARTY.md "$(ADR_INTENT_DIST)/"
 	cp .claude-plugin/plugin.json .claude-plugin/marketplace.json "$(ADR_INTENT_DIST)/.claude-plugin/"
 	cp skills/adr-agreement/SKILL.md "$(ADR_INTENT_DIST)/skills/adr-agreement/"
+	cp skills/decisions-raw/SKILL.md "$(ADR_INTENT_DIST)/skills/decisions-raw/"
 
 # Dual-Ports の共通インストーラは creator 0.13.0 の同梱物をそのまま使用する。
 .PHONY: adr-dual-source adr-dual-source-stage adr-dual-source-cold
@@ -62,6 +64,7 @@ adr-dual-source-stage: adr-test-probe
 		cmp secretspec.toml "$$dir/secretspec.toml"; \
 		test ! -e "$$dir/hooks/hooks.json"; \
 		cmp skills/adr-agreement/SKILL.md "$$dir/skills/adr-agreement/SKILL.md"; \
+		cmp skills/decisions-raw/SKILL.md "$$dir/skills/decisions-raw/SKILL.md"; \
 		test "$$("$$dir/bin/adr-intent" version)" = 0.2.0; \
 		test ! -e "$$dir/bin/adr-intent-hook"; \
 		if "$$dir/bin/adr-intent" evaluate --mode fixture --input tests/adrintent/fixtures/agreement.json >/dev/null 2>&1; then exit 1; fi; \

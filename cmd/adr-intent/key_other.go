@@ -9,7 +9,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"syscall"
 	"time"
 
 	secretspec "github.com/cachix/secretspec/secretspec-go"
@@ -49,30 +48,6 @@ func secretFiles(bin string) (string, string, error) {
 	return manifest, lib, nil
 }
 
-var errKeyBusy = errors.New("別の adr-intent がキーを操作中です。新しい要求は開始しません")
-
-func lockKeyring() (*os.File, error) {
-	dir, err := configDir()
-	if err != nil {
-		return nil, err
-	}
-	if err := os.MkdirAll(dir, 0700); err != nil {
-		return nil, errStore
-	}
-	f, err := os.OpenFile(filepath.Join(dir, "keyring.lock"), os.O_CREATE|os.O_RDWR|syscall.O_NOFOLLOW, 0600)
-	if err != nil {
-		return nil, errStore
-	}
-	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
-		f.Close()
-		if errors.Is(err, syscall.EWOULDBLOCK) {
-			return nil, errKeyBusy
-		}
-		return nil, errStore
-	}
-	return f, nil
-}
-
 func credential(provider, action string) (string, error) {
 	name := map[string]string{"gemini": "GEMINI_API_KEY", "openai": "OPENAI_API_KEY"}[provider]
 	if name == "" {
@@ -91,11 +66,6 @@ func credential(provider, action string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	lock, err := lockKeyring()
-	if err != nil {
-		return "", err
-	}
-	defer lock.Close()
 	cli := secretCLI(bin)
 	reason := "adr-intent: " + action + " " + provider
 	if action == "set" || action == "remove" {

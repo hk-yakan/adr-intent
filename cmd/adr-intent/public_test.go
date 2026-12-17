@@ -25,19 +25,14 @@ func TestPublicCommands(t *testing.T) {
 }
 
 func TestRawBudget(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
-	r, err := acquireBudget("raw", 3)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer r.lock.Close()
+	r := &reservation{rate: 3}
 	if r.reserveBatch(314, 120, 120) == nil || r.reserveBatch(315, 119, 120) == nil {
 		t.Fatal("accepted insufficient allowance")
 	}
-	if err = r.reserveBatch(315, 120, 120); err != nil {
+	if err := r.reserveBatch(315, 120, 120); err != nil {
 		t.Fatal(err)
 	}
-	if err = r.settle(3, 2, 800); err != nil || r.Spent != 4 || r.Uncertain != 3 || r.Attempts != 3 {
-		t.Fatal(r.budget, err)
+	if err := r.settle(3, 2, 800); err != nil || r.Spent != 4 || r.Uncertain != 3 || r.Attempts != 3 {
+		t.Fatal(r, err)
 	}
 }

@@ -5,6 +5,7 @@ claude_root=$(claude plugin list --json | jq -er '.[] | select(.id=="adr-intent@
 codex plugin list | grep -F adr-intent >/dev/null
 for dir in "$claude_root" "$CODEX_HOME/plugins/cache/adr-intent/adr-intent/0.2.0"; do
   test -s "$dir/skills/adr-agreement/SKILL.md"
+  test -s "$dir/skills/decisions-raw/SKILL.md"
   test ! -e "$dir/hooks/hooks.json"
   test ! -e "$dir/bin/adr-intent-hook"
   ext=so

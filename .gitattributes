@@ -41,6 +41,7 @@
 /skills -export-ignore
 /skills/* export-ignore
 /skills/adr-agreement -export-ignore
+/skills/decisions-raw -export-ignore
 /tests -export-ignore
 /tests/* export-ignore
 /tests/adrintent -export-ignore

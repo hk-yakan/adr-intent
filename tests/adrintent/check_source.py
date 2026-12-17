@@ -14,7 +14,7 @@ adr-intent.config.toml devenv.lock devenv.nix devenv.yaml go.mod go.sum
 docs/adr-intent/README.md docs/adr-intent/history.md
 make/adr-intent.mk make/quality.mk scripts/adr-intent-prebuilt.toml
 scripts/adr-secretspec.sh scripts/install.sh scripts/installer.pyz secretspec.toml
-skills/adr-agreement/SKILL.md tests/adrintent/check_source.py
+skills/adr-agreement/SKILL.md skills/decisions-raw/SKILL.md tests/adrintent/check_source.py
 tests/adrintent/cli/live_terminal.py tests/adrintent/cli/test_live_terminal.py
 tests/adrintent/dual/e2e tests/adrintent/dual/installer.sha256
 tests/adrintent/dual/isolated tests/adrintent/dual/keyring-mac

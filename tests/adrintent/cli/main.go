@@ -21,7 +21,7 @@ import (
 	"github.com/hk-yakan/adr-intent/internal/adrintent"
 )
 
-const skillText = "モデルが返すのは判定値なので"
+const skillText = "判定用 CLI への受け渡し"
 
 type stage struct {
 	c                   scenario

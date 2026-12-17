@@ -67,14 +67,15 @@ func evaluateLive(provider string, historyBytes, adr []byte, match func() bool) 
 		return unresolved(err.Error())
 	}
 	var active *reservation
-	report := adrintent.EvaluateDirect(context.Background(), provider, history, string(adr), func(p string, b [2][]byte) (string, error) { return approve(p, b, historyBytes, adr, match, &active) })
+	report := adrintent.EvaluateDirect(context.Background(), provider, history, string(adr), func(p string, _ [2][]byte) (string, error) {
+		return authorize(p, adrintent.MaxLiveRequests, match, &active)
+	})
 	if active != nil {
-		defer active.lock.Close()
 		if err := active.settle(report.Requests, report.Usage.RequestsMeasured, report.Usage.InputTokens); err != nil {
-			return unresolved("費用未確定。上限予約を保持しました")
+			return unresolved("使用量を確定できません")
 		}
 		if report.Requests > report.Usage.RequestsMeasured {
-			report.Reason += "（費用未確定。送信済みの予約を保持）"
+			report.Reason += "（費用未確定）"
 		}
 	}
 	return report
