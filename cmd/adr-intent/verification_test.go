@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
@@ -19,131 +20,71 @@ func put(t *testing.T, path, data string) {
 	}
 }
 
-func TestVerification(t *testing.T) {
+func TestManualTargetRequired(t *testing.T) {
+	isolatedLogs(t)
+	put(t, "docs/adr/example.md", "example")
+	for _, args := range [][]string{
+		{"evaluate"}, {"evaluate", "--adr", "docs/adr/index.md"},
+		{"evaluate", "--adr", "../example.md"}, {"evaluate", "--adr", "docs/adr/sub/example.md"},
+	} {
+		var out, stderr bytes.Buffer
+		if run(args, &out, &stderr) == 0 || out.Len() != 0 || stderr.Len() == 0 {
+			t.Fatal(args, out.String(), stderr.String())
+		}
+	}
+}
+
+func TestManualEvaluatesOnlyRequestedADREveryTime(t *testing.T) {
 	wd := isolatedLogs(t)
+	const path = "docs/adr/001.md"
+	historyText := "承認します"
 	put(t, "target", "first")
-	if err := os.Symlink("target", "draft.md"); err != nil {
+	put(t, "docs/adr/002.md", "other")
+	if err := os.Symlink("../../target", path); err != nil {
 		t.Fatal(err)
 	}
-	const log = ".codex/sessions/a.jsonl"
-	put(t, log, codexLog(wd, "draft.md private history"))
-	const record = "cache/record"
 	calls := 0
-	check := func(want string, skipped bool, change bool) {
+	check := func(want string, change bool) {
 		t.Helper()
+		var out, stderr bytes.Buffer
 		before := calls
-		v := verify("draft.md", "gemini", record, projectConversations, func(_ string, history, adr []byte, match func() bool) adrintent.LiveReport {
+		code := runManual(filepath.Join(wd, path), "gemini", bytes.NewBufferString(historyText), &out, &stderr, func(_ string, history, adr []byte, match func() bool) adrintent.LiveReport {
 			calls++
-			if !match() {
-				t.Fatal("input mismatch")
+			if !match() || string(history) != historyText || string(adr) != "first" {
+				t.Fatal("指定した ADR と履歴が一致しません")
 			}
 			if change {
-				put(t, "target", "edited during evaluation")
+				put(t, "target", "modified")
 				return adrintent.LiveReport{Verdict: "yes", Requests: 2}
 			}
 			return adrintent.LiveReport{Verdict: want, Requests: 2}
 		})
-		if v.Skipped != skipped || (before == calls) != skipped || v.Verdict != want || (!skipped && v.Requests != 2) {
-			t.Fatal(v, calls)
-		}
-	}
-	check("yes", false, false)
-	check("yes", true, false)
-	original, err := os.ReadFile(record)
-	if err != nil || len(original) != 65 || bytes.Contains(original, []byte("private")) {
-		t.Fatal("検証記録が不正です")
-	}
-	put(t, "target", "changed")
-	check("no", false, false)
-	check("unresolved", false, false)
-	data, err := os.ReadFile(record)
-	if err != nil || !bytes.Equal(data, original) {
-		t.Fatal("成功時のハッシュ以外が保存されました", err)
-	}
-	check("yes", false, false)
-	put(t, log, codexLog(wd, "draft.md revoked"))
-	check("yes", true, false)
-	put(t, "target", "revision")
-	check("unresolved", false, true)
-	check("yes", false, false)
-	check("yes", true, false)
-	put(t, record, "corrupt")
-	check("yes", false, false)
-}
-
-func TestManualBatch(t *testing.T) {
-	wd := isolatedLogs(t)
-	var out, stderr bytes.Buffer
-	calls := 0
-	check := func(wantCode, wantCalls int) {
-		t.Helper()
-		out.Reset()
-		code := runManual("", "gemini", &out, &stderr, func(_ string, _, _ []byte, _ func() bool) adrintent.LiveReport {
-			calls++
-			return adrintent.LiveReport{Verdict: "yes"}
-		})
-		if code != wantCode || calls != wantCalls {
+		var result verification
+		if calls != before+1 || (code == 0) != (want == "yes") || json.Unmarshal(out.Bytes(), &result) != nil ||
+			result.ADR != path || result.Verdict != want || result.Requests != 2 || bytes.Contains(out.Bytes(), []byte("skipped")) {
 			t.Fatal(code, calls, out.String(), stderr.String())
 		}
 	}
-	check(0, 0)
-	put(t, "docs/adr/index.md", "ignored")
-	put(t, "docs/adr/1.md", "first")
-	put(t, "docs/adr/2.md", "second")
-	check(1, 0)
-	put(t, ".codex/sessions/a.jsonl", codexLog(wd, "1.md 2.md"))
-	check(0, 2)
-	check(0, 2)
-	put(t, "docs/adr/2.md", "second modified")
-	check(0, 3)
-	put(t, ".codex/sessions/b.jsonl", codexLog(wd, "2.md withdrawn"))
-	check(0, 3)
-	put(t, "docs/adr/3.md", "third")
-	check(1, 3)
-	put(t, ".codex/sessions/a.jsonl", "invalid")
-	check(1, 3)
+	check("yes", false)
+	if _, err := os.Stat(".adr-intent"); !os.IsNotExist(err) {
+		t.Fatal("検証記録が作成されました")
+	}
+	put(t, ".adr-intent/"+fingerprint([]byte(path))+".sha256", fingerprint([]byte("first"))+"\n")
+	check("yes", false)
+	historyText = "撤回します"
+	check("no", false)
+	check("unresolved", true)
 }
 
-func TestSharedSuccessWithoutLocalHistory(t *testing.T) {
-	wd := isolatedLogs(t)
-	const path = "docs/adr/001.md"
-	put(t, path, "approved")
-	put(t, ".codex/sessions/test.jsonl", codexLog(wd, "001.md"))
-	var out, stderr bytes.Buffer
-	if runManual("", "gemini", &out, &stderr, func(_ string, _, _ []byte, _ func() bool) adrintent.LiveReport {
-		return adrintent.LiveReport{Verdict: "yes"}
-	}) != 0 {
-		t.Fatal(out.String(), stderr.String())
-	}
-	data, err := os.ReadFile(recordPath(path))
-	if err != nil {
-		t.Fatal(err)
-	}
+func TestManualMissingHistory(t *testing.T) {
 	isolatedLogs(t)
-	put(t, path, "approved")
-	put(t, recordPath(path), string(data))
-	check := func(want int) {
-		t.Helper()
-		out.Reset()
-		code := run([]string{"evaluate"}, &out, &stderr)
-		if code != want || !bytes.Contains(out.Bytes(), []byte(`"requests_attempted": 0`)) {
-			t.Fatal(code, out.String(), stderr.String())
-		}
-		if want == 0 && (!bytes.Contains(out.Bytes(), []byte(`"skipped": true`)) || !bytes.Contains(out.Bytes(), []byte("会話の再照合なし"))) {
-			t.Fatal(out.String())
-		}
+	const path = "docs/adr/001.md"
+	put(t, path, "first")
+	put(t, ".codex/sessions/test.jsonl", "invalid")
+	var out, stderr bytes.Buffer
+	code := runWithInput([]string{"evaluate", "--adr", path}, bytes.NewReader(nil), &out, &stderr)
+	var v verification
+	if code != 1 || json.Unmarshal(out.Bytes(), &v) != nil || v.Verdict != "unresolved" || v.Requests != 0 || v.Reason != "会話履歴が渡されていません" {
+		t.Fatal(code, out.String(), stderr.String())
 	}
-	check(0)
-	put(t, path, "changed")
-	check(1)
-	put(t, path, "approved")
-	put(t, recordPath(path), string(data[:32])+"invalid\n")
-	check(1)
-	put(t, recordPath(path), string(data))
-	put(t, ".codex/sessions/broken.jsonl", "invalid")
-	check(0)
-	t.Setenv("HOME", "")
-	check(0)
-	put(t, path, "modified")
-	check(1)
 }

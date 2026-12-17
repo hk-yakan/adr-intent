@@ -41,15 +41,21 @@ def main():
     binary, provider, draft = sys.argv[1:]
     return drive([binary, "evaluate", "--mode", "live", "--provider", provider,
                   "--adr", draft],
-                 lambda text: answer(provider, text))
+                 lambda text: answer(provider, text), stdin_fd=sys.stdin.fileno())
 
 
-def drive(argv, confirm, output_fd=1, max_display=32768, timeout=120):
+def drive(argv, confirm, output_fd=1, max_display=32768, timeout=120, stdin_fd=None):
     output = os.dup(output_fd)
+    # pty.fork replaces fd 0. Keep the history pipe separate from /dev/tty.
+    source = os.dup(stdin_fd) if stdin_fd is not None else None
     pid, master = pty.fork()
     if pid == 0:
+        if source is not None:
+            os.dup2(source, 0)
         os.dup2(output, 1)
         os.execv(argv[0], argv)
+    if source is not None:
+        os.close(source)
     os.close(output)
     try:
         display = bytearray()

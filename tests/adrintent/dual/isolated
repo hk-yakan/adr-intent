@@ -19,6 +19,6 @@ for dir in "$claude_root" "$CODEX_HOME/plugins/cache/adr-intent/adr-intent/0.2.0
   "$here/probe" --input "$here/agreement.json" | jq -e '.status=="evaluated" and any(.. | strings; .=="agreed")' >/dev/null
   mkdir -p docs/adr
   printf '## Decision\n\n- sample %s\n' "$dir" >docs/adr/0001-sample.md
-  if CLAUDE_CONFIG_DIR="$PWD/empty" CODEX_HOME="$PWD/empty" "$exe" evaluate --adr docs/adr/0001-sample.md >result.json; then exit 1; fi
+  if "$exe" evaluate --adr docs/adr/0001-sample.md </dev/null >result.json; then exit 1; fi
   jq -e '.verdict=="unresolved" and .requests_attempted==0' result.json >/dev/null
 done

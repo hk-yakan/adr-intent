@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"flag"
@@ -16,6 +15,10 @@ import (
 const maxInputFileBytes = 256 * 1024
 
 func run(args []string, stdout, stderr io.Writer) int {
+	return runWithInput(args, os.Stdin, stdout, stderr)
+}
+
+func runWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if len(args) > 0 && args[0] != "evaluate" {
 		if err := manage(args, stdout); err != nil {
 			fmt.Fprintln(stderr, err)
@@ -24,14 +27,14 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 0
 	}
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "使用法: adr-intent evaluate [--adr docs/adr/draft.md] | evaluate --mode raw --provider gemini|openai --input request.json")
+		fmt.Fprintln(stderr, "使用法: adr-intent evaluate --adr docs/adr/draft.md | evaluate --mode raw --provider gemini|openai --input request.json")
 		return 2
 	}
 	flags := flag.NewFlagSet("evaluate", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	mode := flags.String("mode", "live", "評価方式: live または raw")
 	inputPath := flags.String("input", "", "raw 要求 JSON")
-	adrPath := flags.String("adr", "", "live で検査する ADR Markdown")
+	adrPath := flags.String("adr", "", "live で検証する ADR Markdown（必須、会話履歴 JSON は標準入力）")
 	provider := flags.String("provider", os.Getenv("ADR_INTENT_PROVIDER"), "提供者: gemini（既定）または openai")
 	if err := flags.Parse(args[1:]); err != nil || flags.NArg() != 0 {
 		return 2
@@ -48,23 +51,20 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return runRaw(*inputPath, *provider, stdout, stderr)
 	}
 	if *mode != "live" || *inputPath != "" {
-		fmt.Fprintln(stderr, "live では会話を自動取得します。--input は raw 専用です")
+		fmt.Fprintln(stderr, "--input は raw 専用です")
 		return 2
 	}
-	return runManual(*adrPath, *provider, stdout, stderr, evaluateLive)
+	return runManual(*adrPath, *provider, stdin, stdout, stderr, evaluateLive)
 }
 
 func evaluateLive(provider string, historyBytes, adr []byte, match func() bool) adrintent.LiveReport {
-	provider, err := providerName(provider)
+	history, err := decodeTranscript(historyBytes)
 	if err != nil {
 		return unresolved(err.Error())
 	}
-	if len(historyBytes) > maxInputFileBytes {
-		return unresolved("会話履歴が 256 KiB を超えています")
-	}
-	history, err := adrintent.DecodeLive(bytes.NewReader(historyBytes))
+	provider, err = providerName(provider)
 	if err != nil {
-		return unresolved("会話履歴の構造または境界を確認できません")
+		return unresolved(err.Error())
 	}
 	var active *reservation
 	report := adrintent.EvaluateDirect(context.Background(), provider, history, string(adr), func(p string, b [2][]byte) (string, error) { return approve(p, b, historyBytes, adr, match, &active) })

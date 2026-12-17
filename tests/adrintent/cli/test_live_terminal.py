@@ -34,6 +34,42 @@ class TerminalTest(unittest.TestCase):
                                         provider, "--input", str(path)], cancel), 1)
                 self.assertEqual(observed, [True])
 
+    def test_live_history_pipe_and_terminal_cancel(self):
+        binary = str(Path("dist/adr-intent-dual/native/bin/adr-intent").resolve())
+        skill = Path("skills/adr-agreement/SKILL.md").read_text(encoding="utf-8")
+        history = json.loads(skill.split("```json\n", 1)[1].split("\n```", 1)[0])
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"HOME": tmp}):
+            before = os.getcwd()
+            os.chdir(tmp)
+            try:
+                path = Path("docs/adr/example.md")
+                path.parent.mkdir(parents=True)
+                path.write_text("## 決定 (Decision)\n\n- Use the shared server.\n", encoding="utf-8")
+                seen = []
+
+                def cancel(display):
+                    for line in display.splitlines()[3:5]:
+                        body = json.loads(line)
+                        self.assertIn("Use the shared server?", body)
+                        self.assertIn("Yes, for staging only.", body)
+                    seen.append(True)
+                    return b"\n"
+
+                source, writer = os.pipe()
+                with os.fdopen(writer, "wb") as pipe:
+                    pipe.write(json.dumps(history).encode())
+                with os.fdopen(source, "rb") as reader, tempfile.TemporaryFile() as result:
+                    code = drive([binary, "evaluate", "--provider", "gemini", "--adr", str(path)],
+                                 cancel, output_fd=result.fileno(), stdin_fd=reader.fileno())
+                    self.assertEqual(seen, [True])
+                    self.assertEqual(code, 1)
+                    result.seek(0)
+                    report = json.load(result)
+                    self.assertEqual(report["requests_attempted"], 0)
+                    self.assertEqual(report["verdict"], "unresolved")
+            finally:
+                os.chdir(before)
+
     def test_terminal_echo_and_exit(self):
         with tempfile.TemporaryDirectory() as tmp:
             app = Path(tmp) / "fixture"
@@ -41,7 +77,7 @@ class TerminalTest(unittest.TestCase):
                 f"#!{sys.executable}\n"
                 "import sys\n"
                 f"print({PROMPT!r}, end='', file=sys.stderr, flush=True)\n"
-                "sys.exit(0 if input() == '6 2' else 1)\n",
+                "sys.exit(0 if open('/dev/tty').readline().strip() == '6 2' else 1)\n",
                 encoding="utf-8",
             )
             app.chmod(0o700)
