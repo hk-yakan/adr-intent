@@ -1,4 +1,7 @@
-hosts = ["claude", "codex"]
+hosts = ["claude", "codex", "agy"]
+
+[commands]
+adr-intent = "scripts/adr-intent.sh"
 
 [stage]
-include = ["skills/adr-agreement", "skills/decisions-raw", "bin", "secretspec.toml", "LICENSE", "THIRD_PARTY.md"]
+include = [".antigravity-plugin", "scripts/adr-intent.sh", "skills/adr-agreement", "skills/decisions-raw", "bin", "secretspec.toml", "LICENSE", "THIRD_PARTY.md"]

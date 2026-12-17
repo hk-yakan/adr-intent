@@ -13,8 +13,8 @@ func TestVMKeyring(t *testing.T) {
 	home := os.Getenv("HOME")
 	wd, _ := os.Getwd()
 	root := os.Getenv("TEST_ENV_PLUGIN_DIR")
-	if !strings.HasPrefix(home, "/Users/t") || root != filepath.Join(home, "plugin") || wd != filepath.Join(home, "work") || !strings.HasPrefix(os.Args[0], "/Users/Shared/dual-ports-test-env/tests/") {
-		t.Fatal("requires the isolated Dual-Ports guest")
+	if !strings.HasPrefix(home, "/Users/t") || root != filepath.Join(home, "plugin") || wd != filepath.Join(home, "work") || !strings.HasPrefix(os.Args[0], "/Users/Shared/trinity-test-env/tests/") {
+		t.Fatal("requires the isolated Trinity guest")
 	}
 	suffix := os.Getenv("FIXTURE_PHASE")
 	if suffix != "a" && suffix != "c" {

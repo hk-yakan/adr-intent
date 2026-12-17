@@ -1,5 +1,6 @@
 # 導入テストのソース対象。階層ごとに除外を既定にし、製品に必要な項目だけを戻す。
 /* export-ignore
+/.antigravity-plugin -export-ignore
 /.claude-plugin -export-ignore
 /.envrc -export-ignore
 /.gitattributes -export-ignore
@@ -35,6 +36,7 @@
 /scripts/* export-ignore
 /scripts/adr-intent-prebuilt.toml -export-ignore
 /scripts/adr-secretspec.sh -export-ignore
+/scripts/adr-intent.sh -export-ignore
 /scripts/install.sh -export-ignore
 /scripts/installer.pyz -export-ignore binary
 /secretspec.toml -export-ignore

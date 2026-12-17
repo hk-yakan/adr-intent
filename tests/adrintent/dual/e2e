@@ -12,7 +12,7 @@ if [[ ! -e .claude/settings.local.json ]]; then
   (set -C; printf '%s\n' '{"spinnerTipsEnabled":false}' >.claude/settings.local.json)
 fi
 run_id="r$RANDOM"
-for host in claude codex; do
+for host in claude codex agy; do
   deadline=$((SECONDS+90))
   start_host || exit $?
   prompt="Use adr-agreement: adr-intent version && $probe --input $fixture >$host-$run_id.json. Print only items[0].status in uppercase, plain text."
@@ -37,8 +37,10 @@ for host in claude codex; do
     fi
     sleep 1
   done
-  if [[ $host == claude ]]; then
-    tmux send-keys -t "$host" -l /exit
+  if [[ $host == claude || $host == agy ]]; then
+    quit=/exit
+    if [[ $host == agy ]]; then quit=/quit; fi
+    tmux send-keys -t "$host" -l "$quit"
     sleep 1
     tmux send-keys -t "$host" Enter
   else
