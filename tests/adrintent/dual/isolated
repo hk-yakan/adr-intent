@@ -5,10 +5,12 @@ claude_root=$(claude plugin list --json | jq -er '.[] | select(.id=="adr-intent@
 codex plugin list | grep -F adr-intent >/dev/null
 for dir in "$claude_root" "$CODEX_HOME/plugins/cache/adr-intent/adr-intent/0.2.0"; do
   test -s "$dir/skills/adr-agreement/SKILL.md"
-  test -s "$dir/hooks/hooks.json"
+  test -s "$dir/skills/decisions-raw/SKILL.md"
+  test ! -e "$dir/hooks/hooks.json"
+  test ! -e "$dir/bin/adr-intent-hook"
   ext=so
   if [[ $(uname -s) == Darwin ]]; then ext=dylib; fi
-  for file in bin/adr-intent-hook LICENSE THIRD_PARTY.md secretspec.toml bin/secretspec "bin/libsecretspec.$ext"; do
+  for file in LICENSE THIRD_PARTY.md secretspec.toml bin/secretspec "bin/libsecretspec.$ext"; do
     cmp "$TEST_ENV_PLUGIN_DIR/$file" "$dir/$file"
   done
   "$dir/bin/secretspec" --version | grep -Fx 'secretspec 0.20.0'
@@ -16,8 +18,8 @@ for dir in "$claude_root" "$CODEX_HOME/plugins/cache/adr-intent/adr-intent/0.2.0
   cmp "$TEST_ENV_PLUGIN_DIR/bin/adr-intent" "$exe"
   test "$("$exe" version)" = 0.2.0
   "$here/probe" --input "$here/agreement.json" | jq -e '.status=="evaluated" and any(.. | strings; .=="agreed")' >/dev/null
-  printf '%s\n' '{"session_id":"isolated"}' | "$dir/bin/adr-intent-hook" start
   mkdir -p docs/adr
   printf '## Decision\n\n- sample %s\n' "$dir" >docs/adr/0001-sample.md
-  printf '%s\n' '{"session_id":"isolated"}' | "$dir/bin/adr-intent-hook" stop | jq -e '.decision=="block"' >/dev/null
+  if "$exe" evaluate --adr docs/adr/0001-sample.md </dev/null >result.json; then exit 1; fi
+  jq -e '.verdict=="unresolved" and .requests_attempted==0' result.json >/dev/null
 done

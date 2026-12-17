@@ -11,7 +11,8 @@ import (
 	"strings"
 )
 
-// Permit is called only after both requests pass local validation.
+// Permit is called after the initial requests pass local validation.
+// A NO may trigger one diagnostic request with the exact same scope input.
 type Permit func(provider string, bodies [2][]byte) (string, error)
 
 type directRequest struct {

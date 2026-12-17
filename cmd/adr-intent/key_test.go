@@ -10,25 +10,6 @@ import (
 	"time"
 )
 
-func TestKeyringLock(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
-	first, err := lockKeyring()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if second, err := lockKeyring(); second != nil || err != errKeyBusy {
-		t.Fatal("concurrent access was not blocked", err)
-	}
-	if err := first.Close(); err != nil {
-		t.Fatal(err)
-	}
-	next, err := lockKeyring()
-	if err != nil {
-		t.Fatal(err)
-	}
-	next.Close()
-}
-
 func TestStatusCalls(t *testing.T) {
 	t.Setenv("ADR_INTENT_PROVIDER", "openai")
 	for _, tc := range []struct {
@@ -43,7 +24,6 @@ func TestStatusCalls(t *testing.T) {
 		{[]string{"doctor"}, errMissing, "openai", errMissing},
 		{[]string{"auth", "status"}, nil, "geminiopenai", nil},
 		{[]string{"auth", "status"}, errMissing, "geminiopenai", nil},
-		{[]string{"auth", "status"}, errKeyBusy, "gemini", errKeyBusy},
 		{[]string{"auth", "status"}, errStore, "gemini", errStore},
 		{[]string{"auth", "status"}, errKeyTimeout, "gemini", errKeyTimeout},
 	} {

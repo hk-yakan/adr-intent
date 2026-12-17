@@ -1,5 +1,3 @@
-//go:build !adrhook
-
 package main
 
 import "os"

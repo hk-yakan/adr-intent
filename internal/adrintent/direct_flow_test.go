@@ -23,6 +23,7 @@ func TestDirectFlow(t *testing.T) {
 			{"agree", "yes", 0.9, 0.9, false},
 			{"disagree", "no", 0.1, 0.9, false},
 			{"limit", "no", 0.9, 0.1, false},
+			{"diagnosis-error", "no", 0.1, 0.9, false},
 			{"missing-scope-usage", StatusUnresolved, 0.9, 0.9, true},
 		} {
 			t.Run(provider+"/"+tc.name, func(t *testing.T) {
@@ -59,7 +60,7 @@ func TestDirectFlow(t *testing.T) {
 				}
 				transport := fakeTransport(func(req *http.Request) (*http.Response, error) {
 					b, err := io.ReadAll(req.Body)
-					if err != nil || calls >= 2 || !bytes.Equal(b, approved[calls]) {
+					if err != nil || calls >= 3 || calls < 2 && !bytes.Equal(b, approved[calls]) {
 						t.Fatal("unapproved request")
 					}
 					calls++
@@ -68,6 +69,32 @@ func TestDirectFlow(t *testing.T) {
 					if calls == 2 {
 						scores = map[string]float64{"effective_scope": tc.scope}
 						keys = []string{"effective_scope"}
+					}
+					if calls == 3 {
+						var initial, diagnostic struct{ Input string }
+						if json.Unmarshal(approved[1], &initial) != nil || json.Unmarshal(b, &diagnostic) != nil || diagnostic.Input != initial.Input ||
+							tc.want != "no" || req.URL.Scheme != "https" || !strings.HasSuffix(req.URL.Path, "/decisions") {
+							t.Fatal("unexpected diagnosis input")
+						}
+						if tc.name == "diagnosis-error" {
+							return nil, io.ErrUnexpectedEOF
+						}
+						target := "item2"
+						if tc.scope < 0.5 {
+							target = "effective_scope"
+						}
+						keys = nil
+						scores = map[string]float64{}
+						for _, suffix := range []string{"message_3", "message_1", "omission", "addition", "conflict", "undecided", "withdrawn"} {
+							k := target + "_" + suffix
+							if !bytes.Contains(b, []byte(k)) {
+								t.Fatal("missing question", k)
+							}
+							keys = append(keys, k)
+							scores[k] = 0.1
+						}
+						scores[target+"_message_3"] = 0.85
+						scores[target+"_withdrawn"] = 0.91
 					}
 					response := map[string]any{}
 					if provider == "gemini" {
@@ -95,11 +122,31 @@ func TestDirectFlow(t *testing.T) {
 					return &http.Response{StatusCode: 200, Body: io.NopCloser(bytes.NewReader(raw))}, nil
 				})
 				r := evaluate(context.Background(), cfg, liveHistory(), draft, permit, transport)
-				measured := 2
+				measured, requests, queries := 2, 2, 3
+				if tc.want == "no" {
+					measured, requests, queries = 3, 3, 10
+					target := r.Items[1]
+					if tc.scope < 0.5 {
+						target = r.Scope
+					}
+					d := target.Diagnosis
+					if tc.name == "diagnosis-error" {
+						measured = 2
+						if d == nil || d.Error == "" || d.Action == "" || target.Verdict != "no" {
+							t.Fatal(target)
+						}
+					} else if d == nil || len(d.Causes) != 1 || d.Causes[0].Code != "withdrawn" || len(d.Evidence) != 1 ||
+						d.Evidence[0].Number != 3 || d.Evidence[0].Text != "最終発言" || d.Action == "" {
+						t.Fatal(d)
+					}
+				}
+				if r.Items[0].Diagnosis != nil {
+					t.Fatal("diagnosed an agreed item")
+				}
 				if tc.missing {
 					measured = 1
 				}
-				if permits != 1 || calls != 2 || r.Requests != 2 || r.Queries != 3 || r.Verdict != tc.want || r.Usage.RequestsMeasured != measured || r.Usage.InputTokens != 10*measured || r.Items[0].Verdict != "yes" {
+				if permits != 1 || calls != requests || r.Requests != requests || r.Queries != queries || r.Verdict != tc.want || r.Usage.RequestsMeasured != measured || r.Usage.InputTokens != 10*measured || r.Items[0].Verdict != "yes" {
 					t.Fatalf("permits=%d calls=%d report=%+v", permits, calls, r)
 				}
 			})

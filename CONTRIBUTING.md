@@ -8,6 +8,7 @@
 | `make verify-commit` | ステージした差分、Gitleaks、Go の整形、共通インストーラのハッシュとシェル構文 |
 | `make verify-push` | コミット検査、HEAD までの履歴、Go の静的検査と競合検出付きテスト、試験用端末、両ホストの配布内容、公開用ソースの再ビルド |
 | `make verify-checkout` | HEAD の製品ソースを一時ディレクトリに取り出し、内部資料の除外と両ホストのビルド・合成判定を確認 |
+| `make adr-dual-source-cold` | 一時キャッシュに SecretSpec を取得し、Claude Code と Codex の両方でソースから組み立てる。ネットワーク接続が必要 |
 | `make adr-intent-e2e-dry` | 隔離した両 CLI での合成会話と模擬 API による起票 |
 
 フックは実 API を呼びません。課金を伴う受入試験は [実行条件](docs/adr-intent/README.md#直接接続の受入試験) を満たす場合に限ります。実キー、個人の履歴、試験出力はコミットしないでください。

@@ -69,12 +69,13 @@ type Usage struct {
 }
 
 type LiveDecision struct {
-	Key     string   `json:"key"`
-	Text    string   `json:"text,omitempty"`
-	Line    int      `json:"line,omitempty"`
-	Verdict string   `json:"verdict"`
-	Score   *float64 `json:"score,omitempty"`
-	Reason  string   `json:"reason,omitempty"`
+	Diagnosis *Diagnosis `json:"diagnosis,omitempty"`
+	Key       string     `json:"key"`
+	Text      string     `json:"text,omitempty"`
+	Line      int        `json:"line,omitempty"`
+	Verdict   string     `json:"verdict"`
+	Score     *float64   `json:"score,omitempty"`
+	Reason    string     `json:"reason,omitempty"`
 }
 
 type bridgeQuestion struct {
@@ -156,7 +157,7 @@ func evaluate(ctx context.Context, config LiveConfig, history History, markdown 
 	if rt != nil {
 		client.Transport = rt
 	}
-	// POST は合計2件に固定する。HTTP 障害時は後続要求も止める。
+	// 直接判定は2要求。NO の場合だけ同じ入力で診断を1要求追加する。
 	var key string
 	if permit != nil {
 		key, err = permit(config.provider, [2][]byte{itemBody, scopeBody})
@@ -191,6 +192,9 @@ func evaluate(ctx context.Context, config LiveConfig, history History, markdown 
 		} else if item.Verdict == "no" && report.Verdict == "yes" {
 			report.Verdict = "no"
 		}
+	}
+	if permit != nil && report.Verdict == "no" {
+		diagnose(ctx, client, config, key, scopeRequest, history, &report)
 	}
 	return report
 }

@@ -11,16 +11,17 @@ REQUIRED = set("""
 .claude-plugin/marketplace.json .claude-plugin/plugin.json .envrc .gitattributes
 .gitignore CONTRIBUTING.md LICENSE Makefile README.md THIRD_PARTY.md
 adr-intent.config.toml devenv.lock devenv.nix devenv.yaml go.mod go.sum
-docs/adr-intent/README.md docs/adr-intent/history.md hooks/hooks.json
+docs/adr-intent/README.md docs/adr-intent/history.md
 make/adr-intent.mk make/quality.mk scripts/adr-intent-prebuilt.toml
 scripts/adr-secretspec.sh scripts/install.sh scripts/installer.pyz secretspec.toml
-skills/adr-agreement/SKILL.md tests/adrintent/check_source.py
+skills/adr-agreement/SKILL.md skills/decisions-raw/SKILL.md tests/adrintent/check_source.py
 tests/adrintent/cli/live_terminal.py tests/adrintent/cli/test_live_terminal.py
 tests/adrintent/dual/e2e tests/adrintent/dual/installer.sha256
 tests/adrintent/dual/isolated tests/adrintent/dual/keyring-mac
 tests/adrintent/dual/keyring-probe tests/adrintent/dual/keyring.Dockerfile
 tests/adrintent/dual/secretspec.sha256 tests/adrintent/dual/startup
-tests/adrintent/dual/terminal.sh tests/adrintent/fixtures/agreement.json
+tests/adrintent/dual/terminal.sh tests/adrintent/dual/test_download.py
+tests/adrintent/fixtures/agreement.json
 """.split())
 GO_DIRS = {"cmd/adr-intent", "internal/adrintent", "tests/adrintent",
            "tests/adrintent/cli", "tests/adrintent/probe"}

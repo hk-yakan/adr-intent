@@ -16,8 +16,13 @@ ADR_INTENT_CODEX ?= $(shell command -v codex)
 
 .PHONY: adr-intent-binary
 adr-intent-binary: adr-sdk-runtime
+	@set -eu; cd "$(ADR_INTENT_DIST)"; \
+	for file in bin/adr-intent-hook hooks/hooks.json; do \
+		if test -f "$$file"; then \
+			backup=$$(mktemp -d ../adr-intent-legacy.XXXXXX); mv "$$file" "$$backup/"; \
+		fi; \
+	done
 	devenv shell -- $(ADR_BUILD_ENV) go build -trimpath -buildvcs=false -mod=readonly -tags netgo,osusergo -ldflags "-X main.version=0.2.0 -X main.libraryHash=$$(shasum -a 256 '$(ADR_INTENT_DIST)/bin/libsecretspec.$(if $(filter linux,$(ADR_OS)),so,$(if $(filter Darwin,$(shell uname -s)),dylib,so))' | awk '{print $$1}') -X main.cliHash=$$(shasum -a 256 '$(ADR_INTENT_DIST)/bin/secretspec' | awk '{print $$1}')" -o "$(ADR_INTENT_DIST)/bin/adr-intent" ./cmd/adr-intent
-	devenv shell -- env CGO_ENABLED=0 $(if $(filter linux,$(ADR_OS)),GOOS=linux) go build -trimpath -buildvcs=false -mod=readonly -tags adrhook,netgo,osusergo -o "$(ADR_INTENT_DIST)/bin/adr-intent-hook" ./cmd/adr-intent
 ifeq ($(shell uname -s),Darwin)
 	@if [ -z "$(findstring GOOS=linux,$(ADR_BUILD_ENV))" ]; then \
 		set -eu; exe="$(ADR_INTENT_DIST)/bin/adr-intent"; \
@@ -32,20 +37,22 @@ endif
 
 adr-intent-package: adr-intent-binary
 	mkdir -p "$(ADR_INTENT_DIST)/bin" "$(ADR_INTENT_DIST)/.claude-plugin" "$(ADR_INTENT_DIST)/skills/adr-agreement"
-	mkdir -p "$(ADR_INTENT_DIST)/hooks"
+	mkdir -p "$(ADR_INTENT_DIST)/skills/decisions-raw"
 	cp LICENSE THIRD_PARTY.md "$(ADR_INTENT_DIST)/"
-	cp hooks/hooks.json "$(ADR_INTENT_DIST)/hooks/"
 	cp .claude-plugin/plugin.json .claude-plugin/marketplace.json "$(ADR_INTENT_DIST)/.claude-plugin/"
 	cp skills/adr-agreement/SKILL.md "$(ADR_INTENT_DIST)/skills/adr-agreement/"
+	cp skills/decisions-raw/SKILL.md "$(ADR_INTENT_DIST)/skills/decisions-raw/"
 
 # Dual-Ports の共通インストーラは creator 0.13.0 の同梱物をそのまま使用する。
-.PHONY: adr-dual-source adr-dual-source-stage
+.PHONY: adr-dual-source adr-dual-source-stage adr-dual-source-cold
+adr-dual-source-cold:
+	devenv shell -- python3 -I tests/adrintent/dual/test_download.py --cold "$(MAKE)"
 adr-dual-source:
 	$(MAKE) --no-print-directory adr-intent-binary ADR_INTENT_DIST="$(DP_ROOT)/native" ADR_BUILD_ENV="$(DP_ENV)"
 	@set -eu; cd "$(DP_ROOT)/native/bin"; ext=so; if [ "$$(uname -s)" = Darwin ]; then ext=dylib; fi; \
-	for file in adr-intent adr-intent-hook secretspec libsecretspec.$$ext LICENSE-purego LICENSE-secretspec secretspec.sha256; do \
+	for file in adr-intent secretspec libsecretspec.$$ext LICENSE-purego LICENSE-secretspec secretspec.sha256; do \
 		test -f "$$file" && test ! -L "$$file" || exit 1; \
-	done; test "$$(find . ! -name . -print | wc -l)" -eq 7
+	done; test "$$(find . ! -name . -print | wc -l)" -eq 6
 
 adr-dual-source-stage: adr-test-probe
 	cd scripts && shasum -a 256 -c "$(PROJECT_ROOT)/tests/adrintent/dual/installer.sha256"
@@ -55,10 +62,11 @@ adr-dual-source-stage: adr-test-probe
 		test -n "$$dir"; diff -r "$(DP_ROOT)/native/bin" "$$dir/bin"; \
 		cmp LICENSE "$$dir/LICENSE"; cmp THIRD_PARTY.md "$$dir/THIRD_PARTY.md"; \
 		cmp secretspec.toml "$$dir/secretspec.toml"; \
-		cmp hooks/hooks.json "$$dir/hooks/hooks.json"; \
+		test ! -e "$$dir/hooks/hooks.json"; \
 		cmp skills/adr-agreement/SKILL.md "$$dir/skills/adr-agreement/SKILL.md"; \
+		cmp skills/decisions-raw/SKILL.md "$$dir/skills/decisions-raw/SKILL.md"; \
 		test "$$("$$dir/bin/adr-intent" version)" = 0.2.0; \
-		test -x "$$dir/bin/adr-intent-hook"; \
+		test ! -e "$$dir/bin/adr-intent-hook"; \
 		if "$$dir/bin/adr-intent" evaluate --mode fixture --input tests/adrintent/fixtures/agreement.json >/dev/null 2>&1; then exit 1; fi; \
 		report=$$("$(ADR_PROBE)" --input tests/adrintent/fixtures/agreement.json); \
 		printf '%s' "$$report" | python3 -c 'import json,sys; r=json.load(sys.stdin); sys.exit(0 if r["status"]=="evaluated" and r["items"][0]["status"]=="agreed" else 1)'; \

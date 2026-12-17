@@ -8,6 +8,7 @@ verify-installers:
 	cd scripts && shasum -a 256 -c "$(PROJECT_ROOT)/tests/adrintent/dual/installer.sha256"
 	bash -n scripts/install.sh
 	bash -n scripts/adr-secretspec.sh
+	python3 -I tests/adrintent/dual/test_download.py
 
 .PHONY: verify-ignore
 verify-ignore:
@@ -27,7 +28,9 @@ verify-commit: verify-installers verify-ignore
 # HEAD の製品ソースだけを一時ディレクトリに取り出す。
 .PHONY: verify-source
 verify-checkout:
-	ADR_DOWNLOAD_CACHE="$(DP_ROOT)/downloads" devenv shell -- python3 -I tests/adrintent/check_source.py "$(MAKE)"
+	# 公開ファイルの一覧も検査対象と同じコミットから取得する。
+	ADR_DOWNLOAD_CACHE="$(DP_ROOT)/downloads" devenv shell -- bash -o pipefail -c \
+		'git show HEAD:tests/adrintent/check_source.py | python3 -I - "$(MAKE)"'
 
 verify-source: verify-installers vet test adr-product-terminal-test adr-dual-source-stage
 

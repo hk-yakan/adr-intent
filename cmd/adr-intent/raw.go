@@ -22,19 +22,17 @@ func runRaw(path, provider string, stdout, stderr io.Writer) int {
 	if err != nil {
 		return fail(err)
 	}
-	id := fingerprint(append([][]byte{[]byte("raw"), []byte(provider)}, bodies...)...)
 	var r *reservation
-	key, err := authorize(provider, bodies, id, func() bool { return unchanged(path, data) }, &r)
+	key, err := authorize(provider, len(bodies), func() bool { return unchanged(path, data) }, &r)
 	if err != nil {
 		return fail(err)
 	}
-	defer r.lock.Close()
 	attempts, measured, tokens, sendErr := adrintent.RunRaw(context.Background(), provider, bodies, key, stdout)
 	if err := r.settle(attempts, measured, tokens); err != nil {
 		return fail(err)
 	}
 	if sendErr != nil {
-		fmt.Fprintf(stderr, "送信試行 %d 件、計測 %d 件。未計測分は予約を維持します。自動再送しません。\n", attempts, measured)
+		fmt.Fprintf(stderr, "送信試行 %d 件、計測 %d 件。未計測分の費用は未確定です。自動再送しません。\n", attempts, measured)
 		return fail(sendErr)
 	}
 	return 0

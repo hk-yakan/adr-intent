@@ -15,7 +15,14 @@ for f in "libsecretspec-$target.$ext" "secretspec-$target.tar.xz"; do
   if [[ ! -f "$cache/$f" ]]; then
     tmp=$(mktemp "$cache/asset.XXXXXXXX")
     url="https://github.com/cachix/secretspec/releases/download/v0.20.0/$f"
-    curl --http1.1 -fLsS --retry 2 --retry-all-errors --retry-max-time 60 --max-time 120 --proto '=https' --proto-redir '=https' "$url" -o "$tmp"
+    printf '%s\n' "$f を取得します。" >&2
+    curl -q --http1.1 -fLsS --connect-timeout 15 --max-time 120 \
+      --retry 5 --retry-all-errors --retry-max-time 90 \
+      --proto '=https' --proto-redir '=https' "$url" -o "$tmp" || {
+      rc=$?
+      printf '%s\n' "$f の取得に失敗しました (curl $rc)。検証済みファイルは $cache に保持されます。" >&2
+      exit "$rc"
+    }
     echo "${line%% *}  $tmp" | shasum -a 256 -c -
     mv "$tmp" "$cache/$f"
   fi

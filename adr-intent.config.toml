@@ -1,7 +1,7 @@
 hosts = ["claude", "codex"]
 
 [stage]
-include = ["skills/adr-agreement", "hooks/hooks.json", "secretspec.toml", "LICENSE", "THIRD_PARTY.md"]
+include = ["skills/adr-agreement", "skills/decisions-raw", "secretspec.toml", "LICENSE", "THIRD_PARTY.md"]
 
 [[build]]
 command = ["make", "adr-dual-source"]

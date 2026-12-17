@@ -1,64 +1,37 @@
 package main
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
 
-func TestSharedBudget(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
-	open := func() *reservation {
-		t.Helper()
-		r, err := acquireBudget("same", 3)
-		if err != nil {
-			t.Fatal(err)
+func TestRunBudget(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	for _, rate := range []int64{3, 27} {
+		r := &reservation{rate: rate}
+		if r.reserveRun(0) == nil || r.reserveRun(257) == nil {
+			t.Fatal("invalid request count")
 		}
-		return r
+		if err := r.reserveRun(2); err != nil || r.Limit != 2*rate || r.Requests != 2 || r.Uncertain != 2*rate {
+			t.Fatal(r, err)
+		}
+		if r.reserveRun(2) == nil || r.settle(3, 3, 100) == nil || r.settle(1, 2, 100) == nil {
+			t.Fatal("invalid reservation or usage")
+		}
+		if err := r.settle(1, 0, 0); err != nil || r.Spent != rate || r.Uncertain != rate || r.Attempts != 1 {
+			t.Fatal(r, err)
+		}
+		next := &reservation{rate: rate}
+		if err := next.reserveRun(2); err != nil || next.Spent != 2*rate {
+			t.Fatal(next, err)
+		}
+		if err := next.settle(2, 2, 2200); err != nil || next.Spent != 1 || next.Uncertain != 0 {
+			t.Fatal(next, err)
+		}
 	}
-	r := open()
-	if r.reserve(5, 2) == nil || r.reserve(6, 1) == nil {
-		t.Fatal("insufficient budget allowed")
-	}
-	if err := r.reserve(6, 2); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := acquireBudget("same", 3); err == nil {
-		t.Fatal("double reservation")
-	}
-	if err := r.settle(1, 0, 0); err != nil {
-		t.Fatal(err)
-	}
-	r.lock.Close()
-	r = open()
-	if r.Spent != 3 || r.Attempts != 1 || r.Uncertain != 3 || r.reserve(6, 2) == nil {
-		t.Fatal(r.budget)
-	}
-	if err := r.reserve(9, 3); err != nil {
-		t.Fatal(err)
-	}
-	if err := r.settle(2, 2, 2200); err != nil {
-		t.Fatal(err)
-	}
-	r.lock.Close()
-	r = open()
-	defer r.lock.Close()
-	if r.Spent != 4 || r.Attempts != 3 || r.Uncertain != 3 {
-		t.Fatal(r.budget)
-	}
-}
-func TestInterruptedReservation(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
-	r, err := acquireBudget("same", 27)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err = r.reserve(54, 2); err != nil {
-		t.Fatal(err)
-	}
-	r.lock.Close()
-	r, err = acquireBudget("same", 27)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer r.lock.Close()
-	if r.Spent != 54 || r.Uncertain != 54 || r.Attempts != 2 || r.reserve(54, 2) == nil {
-		t.Fatal(r.budget)
+	if _, err := os.Stat(filepath.Join(home, ".config")); !os.IsNotExist(err) {
+		t.Fatal("判定時に設定ディレクトリを作成しました")
 	}
 }
