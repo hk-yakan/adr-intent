@@ -74,6 +74,14 @@ adr-intent evaluate --adr docs/adr/0001-example.md
 
 [導入・提供者の切替・判定手順](docs/adr-intent/README.md) · [開発と検査](CONTRIBUTING.md)
 
+## 謝辞
+
+このプロジェクトでは、Michael Nygard 氏が「[Documenting Architecture Decisions](https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions)」で紹介した方法にならい、設計上の決定とその理由を一件ずつ短い文書に残します。
+
+ADR の作成に Nat Pryce 氏の [adr-tools](https://github.com/npryce/adr-tools) を、日本語ドキュメントの推敲に nanaism 氏の [yomiyasu](https://github.com/nanaism/yomiyasu) を利用しています。
+
+ADR の記録方法を広め、文書の作成や推敲に役立つツールを公開してくださった皆さんに感謝します。
+
 ## ライセンス
 
 adr-intent の独自コード、付属文書、共通インストーラ（`scripts/install.sh` と `scripts/installer.pyz`）には [MIT ライセンス](LICENSE) を適用します。
