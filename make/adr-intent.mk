@@ -46,7 +46,7 @@ adr-intent-package: adr-intent-binary
 	cp skills/decisions-raw/SKILL.md "$(ADR_INTENT_DIST)/skills/decisions-raw/"
 
 # Trinity APK の共通インストーラは 0.0.1 の同梱物をそのまま使用する。
-.PHONY: adr-dual-source adr-dual-source-stage adr-dual-source-cold
+.PHONY: adr-dual-source adr-source-stage adr-dual-source-cold
 adr-dual-source-cold:
 	devenv shell -- python3 -I tests/adrintent/dual/test_download.py --cold "$(MAKE)"
 adr-dual-source:
@@ -56,7 +56,7 @@ adr-dual-source:
 		test -f "$$file" && test ! -L "$$file" || exit 1; \
 	done; test "$$(find . ! -name . -print | wc -l)" -eq 6
 
-adr-dual-source-stage: adr-test-probe
+adr-source-stage: adr-test-probe
 	cd scripts && shasum -a 256 -c "$(PROJECT_ROOT)/tests/adrintent/dual/installer.sha256"
 	@set -eu; for host in claude codex agy; do \
 		result=$$(./scripts/install.sh stage --$$host); \

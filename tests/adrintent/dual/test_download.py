@@ -14,7 +14,7 @@ SCRIPT = Path("scripts/adr-secretspec.sh").resolve()
 
 def cold_stage(make):
     with tempfile.TemporaryDirectory(prefix="adr-download-") as cache:
-        subprocess.run([make, "--no-print-directory", "adr-dual-source-stage"],
+        subprocess.run([make, "--no-print-directory", "adr-source-stage"],
                        env=dict(os.environ, ADR_DOWNLOAD_CACHE=cache), check=True)
         files = [p.name for p in Path(cache).iterdir() if p.is_file()]
         if not (any(f.startswith("libsecretspec-") for f in files)

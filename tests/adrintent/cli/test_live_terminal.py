@@ -17,7 +17,15 @@ class NonInteractiveTest(unittest.TestCase):
     def test_raw_examples_without_terminal(self):
         requests = examples("skills/decisions-raw/SKILL.md")
         self.assertEqual(len(requests), 2)
-        self.assertEqual(requests, examples("docs/adr-intent/README.md"))
+        self.assertEqual(requests, examples("docs/ja/adr-intent/README.md"))
+        self.check_raw_examples(requests)
+
+    def test_english_raw_examples_without_terminal(self):
+        requests = examples("docs/en/adr-intent/README.md")
+        self.assertEqual(len(requests), 2)
+        self.check_raw_examples(requests)
+
+    def check_raw_examples(self, requests):
         for provider, example in zip(("gemini", "openai"), requests):
             path = self.root / "request.json"
             path.write_text(example, encoding="utf-8")

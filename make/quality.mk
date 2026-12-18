@@ -33,12 +33,12 @@ verify-checkout:
 	ADR_DOWNLOAD_CACHE="$(DP_ROOT)/downloads" devenv shell -- bash -o pipefail -c \
 		'git show HEAD:tests/adrintent/check_source.py | python3 -I - "$(MAKE)"'
 
-verify-source: verify-installers vet test adr-product-terminal-test adr-dual-source-stage
+verify-source: verify-installers vet test adr-product-terminal-test adr-source-stage
 
 verify-history:
 	$(GITLEAKS) git --log-opts=HEAD --redact --no-banner .
 
-verify-push: verify-commit verify-history vet test adr-product-terminal-test adr-dual-source-stage verify-checkout
+verify-push: verify-commit verify-history vet test adr-product-terminal-test adr-source-stage verify-checkout
 
 .PHONY: verify-rejection
 verify-rejection:
