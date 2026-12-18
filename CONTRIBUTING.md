@@ -11,7 +11,7 @@
 | `make adr-dual-source-cold` | 一時キャッシュに SecretSpec を取得し、Claude Code、Codex、agy でソースから組み立てる。ネットワーク接続が必要 |
 | `make adr-intent-e2e-dry` | 隔離した Claude Code と Codex で、合成した会話と模擬 API を使って ADR を起票 |
 
-フックは実際の API を呼び出しません。課金を伴う受入試験は [実行条件](docs/adr-intent/README.md#直接接続の受入試験) を満たす場合に限ります。実際の API キー、個人の履歴、試験の出力はコミットしないでください。
+フックは実際の API を呼び出しません。課金を伴う受入試験は [実行条件](docs/ja/adr-intent/README.md#直接接続の受入試験) を満たす場合に限ります。実際の API キー、個人の履歴、試験の出力はコミットしないでください。
 
 ## ソースからの導入
 

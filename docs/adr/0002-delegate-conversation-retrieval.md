@@ -28,7 +28,7 @@ ADR に記した決定が合意と一致するかを確かめるには、提案�
 
 ## 備考 (Notes)
 
-[履歴の受け渡し](../adr-intent/history.md)
+[履歴の受け渡し](../ja/adr-intent/history.md)
 
 ## 改定履歴 (Revisions)
 

@@ -1,5 +1,7 @@
 # adr-intent
 
+日本語 | [English](README.en.md)
+
 adr-intent は AI エージェントとの会話で合意した内容を ADR（アーキテクチャ決定記録）の草案と照らし合わせるプラグインです。草案を承認する前に、どの発言が決定の根拠になったのかを確認できます。
 
 ADR には設計上の決定とその理由を記録します。外部 OSS の [adr-tools](https://github.com/npryce/adr-tools)（`adr` コマンド）が使える環境では、[adr-agreement スキル](skills/adr-agreement/SKILL.md#adr-の記載)がこのコマンドで番号付きの ADR ファイルを作成します。既存の ADR を検証するだけなら `adr-tools` は不要です。
@@ -18,7 +20,7 @@ adr-intent は草案の決定事項を一つずつ会話と照らし合わせま
 
 ## 判定結果の読み方
 
-決定事項やその適用範囲について合意を確認できなかった場合、判定は `NO` です。[考えられる原因と根拠になった発言](docs/adr-intent/README.md#no-の診断と是正)も表示されます。
+決定事項やその適用範囲について合意を確認できなかった場合、判定は `NO` です。[考えられる原因と根拠になった発言](docs/ja/adr-intent/README.md#no-の診断と是正)も表示されます。
 
 エージェントは前後の発言を読み、草案に誤りがあるのか、会話の一部が抜けているのかを調べます。未決定の点があるか、判定自体に誤りがないかも確認します。修正案があれば、元の ADR を書き換えずに再検証できます。
 
@@ -52,11 +54,11 @@ Claude Code、Codex CLI、Antigravity CLI（agy）で利用できます。
 adr-intent setup
 ```
 
- Gemini または OpenAI を選びます。API キーは SecretSpec が OS のキーチェーンで管理します。登録済みのキーも使えます。会話や設定ファイルにキーを書く必要はありません。
+Gemini または OpenAI を選びます。API キーは SecretSpec が OS のキーチェーンで管理します。登録済みのキーも使えます。会話や設定ファイルにキーを書く必要はありません。
 
 ## 合意の検証を依頼する
 
-導入したホストで `adr-intent:adr-agreement` スキルに「docs/adr/0001-example.md の合意を検証して」のように依頼します。エージェントは対象の会話を取得し、[履歴 JSON](docs/adr-intent/history.md) を次のコマンドの標準入力に渡します。利用者が履歴ファイルを用意する必要はありません。
+導入したホストで `adr-intent:adr-agreement` スキルに「docs/adr/0001-example.md の合意を検証して」のように依頼します。エージェントは対象の会話を取得し、[履歴 JSON](docs/ja/adr-intent/history.md) を次のコマンドの標準入力に渡します。利用者が履歴ファイルを用意する必要はありません。
 
 ```sh
 adr-intent evaluate --adr docs/adr/0001-example.md
@@ -68,11 +70,11 @@ adr-intent evaluate --adr docs/adr/0001-example.md
 
 ## ADR 以外の文章を判定する
 
-文章の二値判定・分類・採点には独立したスキル [`adr-intent:decisions-raw`](skills/decisions-raw/SKILL.md) を使えます。例えば「Gemini でこの問い合わせを配送か請求に分類して」と依頼します。ADR や会話履歴は不要です。CLI から使う場合は [`evaluate --mode raw` の入力例](docs/adr-intent/README.md#decisions-api-を直接試す) を参照してください。
+文章の二値判定・分類・採点には独立したスキル [`adr-intent:decisions-raw`](skills/decisions-raw/SKILL.md) を使えます。例えば「Gemini でこの問い合わせを配送か請求に分類して」と依頼します。ADR や会話履歴は不要です。CLI から使う場合は [`evaluate --mode raw` の入力例](docs/ja/adr-intent/README.md#decisions-api-を直接試す) を参照してください。
 
 ## 関連ドキュメント
 
-[導入・提供者の切替・判定手順](docs/adr-intent/README.md) · [開発と検査](CONTRIBUTING.md)
+[導入・提供者の切替・判定手順](docs/ja/adr-intent/README.md) · [開発と検査](CONTRIBUTING.md)
 
 ## 謝辞
 
