@@ -74,7 +74,7 @@ adr-intent evaluate --adr docs/adr/0001-example.md
 
 ## 関連ドキュメント
 
-[導入・提供者の切替・判定手順](docs/ja/adr-intent/README.md) · [開発と検査](CONTRIBUTING.md)
+[導入・提供者の切替・判定手順](docs/ja/adr-intent/README.md) · [開発と検査](docs/ja/development.md)
 
 ## 謝辞
 

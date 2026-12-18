@@ -9,9 +9,9 @@ import tempfile
 
 REQUIRED = set("""
 .antigravity-plugin/plugin.json .claude-plugin/marketplace.json .claude-plugin/plugin.json .envrc .gitattributes
-.gitignore CONTRIBUTING.md LICENSE Makefile README.md README.en.md THIRD_PARTY.md
+.gitignore LICENSE Makefile README.md README.en.md THIRD_PARTY.md
 adr-intent.config.toml devenv.lock devenv.nix devenv.yaml go.mod go.sum
-docs/ja/adr-intent/README.md docs/ja/adr-intent/history.md
+docs/ja/adr-intent/README.md docs/ja/adr-intent/history.md docs/ja/development.md
 docs/en/adr-intent/README.md docs/en/adr-intent/history.md
 make/adr-intent.mk make/quality.mk scripts/adr-intent-prebuilt.toml
 scripts/adr-intent.sh scripts/adr-secretspec.sh scripts/install.sh scripts/installer.pyz secretspec.toml
