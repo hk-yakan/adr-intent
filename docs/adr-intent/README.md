@@ -12,7 +12,7 @@ Claude Code、Codex CLI、Antigravity CLI（agy） の `adr-intent:adr-agreement
 ./scripts/install.sh --agy
 ```
 
-起動には Bash と、uv または Python 3.11 以上が必要。ソースからの導入には Make と devenv も必要。初回はビルドに必要な依存を取得する。リポジトリ直下では `make adr-dual-source` が自動で実行される。ホストに登録せず、3 ホスト向けのビルドと合成事例の判定を確認するには `make adr-dual-source-stage` を使う。
+起動には Bash と、uv または Python 3.11 以上が必要。ソースからの導入には Make と devenv も必要。初回はビルドに必要な依存を取得する。リポジトリ直下では `make adr-dual-source` が自動で実行される。ホストに登録せず、3 ホスト向けのビルドと合成事例の判定を確認するには `make adr-source-stage` を使う。
 
 導入先で Go CLI をビルドし、SecretSpec CLI と共有ライブラリを取得して SHA-256 を照合する。登録が成功すると、Trinity の `[commands]` が `~/.local/bin/adr-intent` を作成または置換する。起動先は最後に登録した配布物の `bin/adr-intent` になる。`~/.local/bin` を PATH に含めてから `adr-intent setup` を実行する。各ホストのプラグイン内にも `bin/adr-intent` が入る。
 

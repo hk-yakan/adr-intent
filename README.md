@@ -40,7 +40,7 @@ Claude Code、Codex CLI、Antigravity CLI（agy）で利用できます。
 ./scripts/install.sh --agy
 ```
 
-ホストに登録せずに試すには `make adr-dual-source-stage` を実行します。3 つのホストに配布するファイルと、合成データを使った判定結果を確認できます。API キーも実際の会話も使いません。
+ホストに登録せずに試すには `make adr-source-stage` を実行します。3 つのホストに配布するファイルと、合成データを使った判定結果を確認できます。API キーも実際の会話も使いません。
 
 ## 初期設定
 
