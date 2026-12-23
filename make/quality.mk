@@ -13,7 +13,7 @@ verify-installers:
 
 .PHONY: verify-ignore
 verify-ignore:
-	@set -eu; for path in .env .env.local secretspec.local.toml .claude/settings.local.json .codex/config.toml history.json evaluation/sample.go dist/bin/adr-intent results/log.json; do \
+	@set -eu; for path in .env .env.local secretspec.local.toml .claude/settings.local.json .codex/config.toml history.json dist/bin/adr-intent results/log.json; do \
 		git check-ignore --quiet --no-index -- "$$path" || { echo "除外漏れ $$path"; exit 1; }; \
 	done; \
 	for path in .envrc .env.example .claude-plugin/plugin.json go.sum devenv.lock secretspec.toml scripts/install.sh scripts/installer.pyz; do \

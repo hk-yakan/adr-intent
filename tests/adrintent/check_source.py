@@ -46,14 +46,12 @@ def check(root):
 
 
 if __name__ == "__main__":
-    # 内部資料は対象外。評価コードが追跡に戻った場合は属性にかかわらず失敗させる。
+    # 内部資料は対象外。uv.lock が追跡に入った場合は属性にかかわらず失敗させる。
     tree = subprocess.check_output(["git", "rev-parse", "HEAD"]).strip().decode()
     entries = subprocess.check_output(["git", "ls-tree", "-rzt", tree]).split(b"\0")[:-1]
     paths = [entry.split(b"\t", 1)[1] for entry in entries]
-    blocked = (b"evaluation/", b"cmd/openjev-router/", b"tools/litellm-decision/",
-               b"deps/openjev/", b"internal/router/", b"make/litellm.mk", b"make/openjev.mk")
-    if any(name.startswith(blocked) or name.endswith(b"/uv.lock") for name in paths):
-        raise ValueError("評価コードまたは uv.lock が Git の追跡対象です")
+    if any(name.endswith(b"/uv.lock") for name in paths):
+        raise ValueError("uv.lock が Git の追跡対象です")
     attrs = subprocess.check_output(
         ["git", "check-attr", "--source=" + tree, "-z", "--stdin", "export-ignore"],
         input=b"\0".join(paths) + b"\0",

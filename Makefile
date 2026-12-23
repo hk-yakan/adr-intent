@@ -3,9 +3,6 @@ PROJECT_ROOT := $(patsubst %/,%,$(dir $(abspath $(lastword $(MAKEFILE_LIST)))))
 
 include make/adr-intent.mk
 include make/quality.mk
-ifneq ($(wildcard evaluation/make/openjev.mk),)
-include evaluation/make/openjev.mk evaluation/make/litellm.mk
-endif
 
 .PHONY: help
 help:
@@ -17,6 +14,3 @@ help:
 	@echo "  make verify-hooks            コミット・プッシュの検査を実行"
 	@echo "  make verify-push             静的検査、テスト、組み立てを実行"
 	@echo "  make verify-checkout         一時ディレクトリでソース導入を検査"
-ifneq ($(wildcard evaluation/make/openjev.mk),)
-	@echo "  make help-openjev / help-litellm   評価環境のコマンド"
-endif
