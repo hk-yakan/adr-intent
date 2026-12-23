@@ -11,10 +11,6 @@
     pkgs.secretspec
   ];
 
-  # ローカル評価用ツールチェーンは公開ソースには含めない。
-  imports = lib.optional (builtins.pathExists (./. + "/evaluation/make/evaluation.nix"))
-    (./. + "/evaluation/make/evaluation.nix");
-
   # ── Git Hooks ──────────────────────────────────────────────────
   # .git が存在する場合にのみ有効化する。
   git-hooks.hooks = lib.mkIf (builtins.pathExists (./. + "/.git")) {

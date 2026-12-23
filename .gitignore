@@ -36,8 +36,7 @@ secretspec.local.toml
 /responses.jsonl
 *.log
 
-# 評価環境、外部ソース、計測結果
-/evaluation/
+# 外部ソース、計測結果
 /vendor/
 /results/
 
